@@ -1,4 +1,4 @@
-import {ABROAD,ABROAD_AREA,PROVINCES,paymentQrsFor,PROGRAMS,setPrograms,bookable,DEFAULT_BRANCHES,AREAS,branchById,areaBranches,offers,teacherServes,matchArea,PREVIEW_TEACHERS,sessionRate,careTiming,kiddieQuote,KIDDIE_CARE,KIDDIE_NOTES,peso,totalLabel,ATTACHMENT_TYPES,MAX_ATTACHMENT_BYTES,MAX_REQUEST_FILES,MAX_SESSIONS,HORIZON_DAYS,manilaDay,addDays,weekday,instant,timeLabel,slotLabel,dateLabel,slotsForDay,icsForBooking} from './shared.mjs';
+import {ABROAD,ABROAD_AREA,PROVINCES,paymentQrsFor,PROGRAMS,setPrograms,bookable,DEFAULT_BRANCHES,AREAS,branchById,areaBranches,offers,teacherServes,matchArea,PREVIEW_TEACHERS,sessionRate,careTiming,kiddieQuote,KIDDIE_CARE,KIDDIE_NOTES,peso,totalLabel,ATTACHMENT_TYPES,MAX_ATTACHMENT_BYTES,MAX_REQUEST_FILES,MAX_SESSIONS,bookingHorizon,manilaDay,addDays,weekday,instant,timeLabel,slotLabel,dateLabel,slotsForDay,icsForBooking} from './shared.mjs';
 const $=id=>document.getElementById(id);
 const q=new URLSearchParams(location.search);
 const today=manilaDay();
@@ -143,8 +143,9 @@ async function loadAvailability(){
   finally{if(request===state.request){state.busy=false;$('calendar').classList.remove('is-loading');renderCalendar();updateSummary();}}
 }
 function renderCalendar(){
+  const limit=bookingHorizon(today,getProgram());
   const {first,last}=monthBounds();$('calendar-title').textContent=new Intl.DateTimeFormat('en-PH',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(first+'T12:00:00Z'));
-  $('prev-month').disabled=state.month<=today.slice(0,7);$('next-month').disabled=state.month>=addDays(today,HORIZON_DAYS).slice(0,7);$('add-week').disabled=state.busy;
+  $('prev-month').disabled=state.month<=today.slice(0,7);$('next-month').disabled=state.month>=limit.slice(0,7);$('add-week').disabled=state.busy;
   const cells=[];const blanks=(weekday(first)+6)%7;for(let i=0;i<blanks;i++)cells.push(node('span'));
   for(let date=first;date<=last;date=addDays(date,1)){
     const d=date;const selected=state.dates.includes(d);const button=node('button',String(Number(d.slice(-2))),'date-cell'+(d===today?' today':''));button.type='button';button.dataset.date=d;button.setAttribute('aria-label',dateLabel(d)+(selected?', selected':''));button.setAttribute('aria-pressed',String(selected));button.disabled=!selected&&(!state.availability[d]?.length||state.dates.length>=maxDates());button.addEventListener('click',()=>toggleDate(d));cells.push(button);
@@ -152,7 +153,7 @@ function renderCalendar(){
   $('calendar').replaceChildren(...cells);$('selected-dates').replaceChildren(...state.dates.map(d=>{const chip=node('span',undefined,'date-chip');chip.append(node('span',dateLabel(d,true)));const remove=node('button','×');remove.type='button';remove.setAttribute('aria-label','Remove '+dateLabel(d));remove.addEventListener('click',()=>toggleDate(d));chip.append(remove);return chip;}));
 }
 // Nursery enrollment and Kiddie Care monthly packages: one start date fills the next 20 class days (Kiddie Care: Mon–Fri).
-function enrollmentDates(start){const out=[];for(let d=start;out.length<minDates()&&d<=addDays(today,HORIZON_DAYS);d=addDays(d,1))if(slots(d).length&&!(getProgram().care&&[0,6].includes(weekday(d))))out.push(d);return out;}
+function enrollmentDates(start){const limit=bookingHorizon(today,getProgram());const out=[];for(let d=start;out.length<minDates()&&d<=limit;d=addDays(d,1))if(slots(d).length&&!(getProgram().care&&[0,6].includes(weekday(d))))out.push(d);return out;}
 function toggleDate(date){
   if(monthly()){clearError();const days=enrollmentDates(date);if(days.length<minDates()){showError(`There are not ${minDates()} class days left from this start date. Choose an earlier start date.`);return;}state.dates=days;state.requestId=crypto.randomUUID();loadAvailability();return;}
   clearError();state.dates=state.dates.includes(date)?state.dates.filter(d=>d!==date):[...state.dates,date].sort();state.requestId=crypto.randomUUID();loadAvailability();}
@@ -165,7 +166,7 @@ async function addWeek(){
   let start=state.dates.length?addDays(state.dates.at(-1),1):state.month+'-01';if(start<today)start=today;
   start=addDays(start,(8-weekday(start))%7);
   // Fills whole weeks up to the program minimum (4 weeks for 20 sessions); once met, each click adds one week.
-  const limit=addDays(today,HORIZON_DAYS);let found=false;
+  const limit=bookingHorizon(today,getProgram());let found=false;
   for(let tries=0;tries<27&&addDays(start,4)<=limit;tries++,start=addDays(start,7)){
     const week=Array.from({length:5},(_,i)=>addDays(start,i));
     if(week.every(d=>slots(d).length)){
@@ -277,10 +278,12 @@ $('booking-form').addEventListener('submit',async event=>{
     state.confirmation=result;showConfirmation(result);
   }catch(error){
     const clash=error.data?.conflicts||[];
-    // Name the dates that were just taken, so the parent knows what to change.
-    if(clash.length)showError(`${error.message} Taken: ${clash.map(d=>dateLabel(d,true)).join(', ')}.`);
+    if(clash.length){
+      // Another parent took this teacher's slot first: say exactly what is gone, then reopen dates and times with fresh availability.
+      const message=`${getTeacher().name}'s slot is unavailable for the selected time and date: ${slotLabel(state.time,getLength())} on ${clash.map(d=>dateLabel(d,true)).join(', ')}. Another parent has just booked it. Please choose a different time or date.`;
+      state.time='';updateSummary();lockForm(false);go(2);showError(message);
+    }
     else if(error.data?.reference)showError(error.message+' Reference: '+error.data.reference);else showError(error.message);
-    if(clash.length){state.time='';updateSummary();}
   }finally{$('submitting').close();lockForm(false);$('submit-booking').textContent=state.preview?'Preview my sessions →':'Confirm sessions →';}
 });
 function showConfirmation(b){

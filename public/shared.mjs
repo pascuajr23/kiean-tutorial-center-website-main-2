@@ -1,7 +1,15 @@
 import {PH_PLACES, LEGACY_AREAS, DEFAULT_ONLINE_AREAS} from './ph-areas.mjs';
 const TIME_ZONE = 'Asia/Manila';
 export const MAX_SESSIONS = 40;
-export const HORIZON_DAYS = 180;
+export const ONLINE_HORIZON_MONTHS = 4;
+export const F2F_HORIZON_MONTHS = 2;
+export function bookingHorizon(day, program) {
+  const months = program?.mode === 'online' ? ONLINE_HORIZON_MONTHS : F2F_HORIZON_MONTHS;
+  const [year,month,date] = day.split('-').map(Number);
+  const target = new Date(Date.UTC(year,month-1+months,1));
+  const last = new Date(Date.UTC(target.getUTCFullYear(),target.getUTCMonth()+1,0)).getUTCDate();
+  return `${target.getUTCFullYear()}-${String(target.getUTCMonth()+1).padStart(2,'0')}-${String(Math.min(date,last)).padStart(2,'0')}`;
+}
 // Programs are edited in /admin and saved in config.json; these are the defaults a new config starts with.
 // Bookable programs have a mode ('online' or 'branch'); info programs (no mode) only show a homepage card.
 // homepage: show a card on the homepage · link (info cards): '' = inquire on Facebook, or the id of a bookable program.
@@ -224,7 +232,7 @@ export function timeLabel(time) { const m=minutes(time); return `${Math.floor(m/
 export function slotLabel(time,duration=60) { return `${timeLabel(time)} – ${timeLabel(clock((minutes(time)+duration)%1440))}`; }
 export function dateLabel(day,short=false) { return new Intl.DateTimeFormat('en-PH',{timeZone:'UTC',weekday:'short',month:'short',day:'numeric',...(short?{}:{year:'numeric'})}).format(new Date(day+'T12:00:00Z')); }
 export function slotsForDay(teacher,program,day,now=new Date(),leadMinutes=60,slotMinutes=program.slotMinutes,periodType=program.id) {
-  if (!validDate(day) || day < manilaDay(now) || day > addDays(manilaDay(now),HORIZON_DAYS) || teacher.blackoutDates?.includes(day)) return [];
+  if (!validDate(day) || day < manilaDay(now) || day > bookingHorizon(manilaDay(now),program) || teacher.blackoutDates?.includes(day)) return [];
   if (program.mode === 'branch' && [0,6].includes(weekday(day))) return [];
   const slots=[];
   for(const [start,end,type] of teacher.weekly[weekday(day)] || []) {

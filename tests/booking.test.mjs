@@ -15,7 +15,7 @@ import {validateBooking,validateAttachments,BookingError} from '../lib/domain.mj
 import {mime,teacherEmail,parentScheduleEmail,PAYMENT_URL,BUSINESS} from '../lib/mailer.mjs';
 import {loadConfig,validateTeacherRoster,validatePrograms,publicConfig,validatePaymentQrs,validateBranches} from '../lib/config.mjs';
 import {createApp,clientIp,siteVersion} from '../server.mjs';
-import {slotFree,sharesF2F,F2F_SEATS,paymentQrsFor,inGeoFence,upgradeAreas,icsForBooking,PREVIEW_TEACHERS,PROGRAMS,DEFAULT_PROGRAMS,DEFAULT_GALLERIES,PORTFOLIO_TEACHERS,setPrograms,kiddieQuote,PERIOD_TYPES,AREAS,DEFAULT_BRANCHES,branchById,areaBranches,teacherServes,matchArea,slotsForDay,manilaDay,sessionRate,addDays,scheduleSummary} from '../public/shared.mjs';
+import {slotFree,sharesF2F,F2F_SEATS,paymentQrsFor,inGeoFence,upgradeAreas,icsForBooking,PREVIEW_TEACHERS,PROGRAMS,DEFAULT_PROGRAMS,DEFAULT_GALLERIES,PORTFOLIO_TEACHERS,setPrograms,kiddieQuote,PERIOD_TYPES,AREAS,DEFAULT_BRANCHES,branchById,areaBranches,teacherServes,matchArea,slotsForDay,manilaDay,sessionRate,addDays,scheduleSummary,bookingHorizon} from '../public/shared.mjs';
 const NOW=new Date('2030-06-01T00:00:00Z');
 const config={preview:false,publicOrigin:'https://kiean.example',leadMinutes:60,branches:structuredClone(DEFAULT_BRANCHES),teachers:[{...PREVIEW_TEACHERS[0],id:'teacher-1',name:'Test Teacher',googleEmail:'teacher@example.test'}]};
 const payload=()=>({requestId:randomUUID(),teacher:'teacher-1',program:'online',branch:'online',area:'laguna-pila',dates:['2030-06-03','2030-06-04','2030-06-05','2030-06-06','2030-06-07'],time:'10:00',parentName:'Test Parent',email:'parent@example.test',phone:'+639171234567',studentName:'Learner',grade:'Grade 3',notes:'Reading practice',consent:true,privacyConsent:true});
@@ -23,6 +23,12 @@ function fakeCalendar(options={}){return {events:new Map(),creates:0,removes:0,a
 function harness(t,options={}){const store=new BookingStore(':memory:');t.after(()=>store.close());const calendar=fakeCalendar(options),service=new BookingService(config,store,calendar);return {store,calendar,service};}
 test('five Mon–Fri dates create five equal slots in Philippine Time',async t=>{
   const {service,calendar}=harness(t);const b=await service.book(payload(),NOW);assert.equal(b.sessions.length,5);assert.equal(calendar.events.size,5);assert.equal(b.sessions[0].start,'2030-06-03T02:00:00.000Z');assert.equal(b.sessions[0].end,'2030-06-03T03:00:00.000Z');assert.equal(b.lessonMinutes,50);
+});
+test('booking horizons are exactly 4 calendar months online and 2 for face to face',()=>{
+  assert.equal(bookingHorizon('2030-06-01',{mode:'online'}),'2030-10-01');
+  assert.equal(bookingHorizon('2030-06-01',{mode:'branch'}),'2030-08-01');
+  assert.equal(bookingHorizon('2030-01-31',{mode:'online'}),'2030-05-31');
+  assert.equal(bookingHorizon('2030-01-31',{mode:'branch'}),'2030-03-31');
 });
 test('server enforces minimum, uniqueness, range, grade, consent and teacher hours',()=>{
   for(const change of [{dates:payload().dates.slice(0,4)},{dates:Array(5).fill('2030-06-03')},{dates:['2030-02-30',...payload().dates.slice(1)]},{dates:['2030-06-02',...payload().dates.slice(1)]},{time:'17:00'},{time:'10:17'},{grade:'Grade 7'},{consent:false},{privacyConsent:false},{privacyConsent:undefined},{dates:[null,...payload().dates.slice(1)]},{dates:['2031-06-03',...payload().dates.slice(1)]},{teacher:'not-a-teacher'},{email:'invalid'}])assert.throws(()=>validateBooking({...payload(),...change},config,NOW));
@@ -669,7 +675,7 @@ test('availability reads Google once a minute per teacher, whatever dates are as
   assert.equal(calls,1);
   const dir=mkdtempSync(join(tmpdir(),'kiean-uploads-')),store=new BookingStore(':memory:');t.after(()=>{store.close();rmSync(dir,{recursive:true,force:true});});
   const conflict=fakeCalendar({busy:[{start:'2030-06-03T02:00:00Z',end:'2030-06-03T03:00:00Z'}]}),svc=new BookingService(config,store,conflict,{uploadsDir:dir});
-  await assert.rejects(svc.book({...payload(),attachments:[{kind:'receipt',name:'r.png',type:'image/png',data:png}]},NOW),/no longer available/);
+  await assert.rejects(svc.book({...payload(),attachments:[{kind:'receipt',name:'r.png',type:'image/png',data:png}]},NOW),/slot is unavailable for the selected time and date/);
   assert.deepEqual(readdirSync(dir),[]);
 });
 test('payment QR codes: uploaded once, assigned to many locations, shown per location, deleted only when unused',async t=>{
@@ -782,6 +788,7 @@ test('stress: 25 parents racing for one slot get exactly one booking; the rest a
   const ok=results.filter(r=>r.status==='fulfilled'),failed=results.filter(r=>r.status==='rejected');
   assert.equal(ok.length,1);assert.equal(failed.length,24);
   assert(failed.every(r=>r.reason instanceof BookingError&&r.reason.status<500),'losers get a clear 4xx message, never a server error');
+  assert(failed.every(r=>/slot is unavailable for the selected time and date/.test(r.reason.message)&&r.reason.details.conflicts.length===5),'losers are told the slot is taken, with the dates');
   assert.equal(calendar.events.size,5,'only the winner reached the calendar');
 });
 test('fuzz: 300 malformed bookings get clear errors, never a crash; broken HTTP bodies never reach a 500',async t=>{
@@ -890,4 +897,35 @@ test('face-to-face tutorials take 2 learners an hour, never alongside online, SP
   const b={id:'b1',reference:'KTC-1',programId:'academic',programName:'Academic Tutorial',teacherId:'teacher-1',branch:'pila',sessions:[],lessonMinutes:60,slotMinutes:60};
   await c.create(b,{date:'2030-06-03',start:at().start,end:at().end});await c.create({...b,programId:'sped'},{date:'2030-06-04',start:at().start,end:at().end});
   assert.equal(bodies[0].transparency,'transparent');assert.equal(bodies[1].transparency,'opaque');
+});
+test('stress: 25 parents racing for one face-to-face hour get exactly 2 bookings; online and mixed races never overlap',async t=>{
+  const days=[];for(let d=new Date('2030-06-03T00:00:00Z');days.length<20;d.setUTCDate(d.getUTCDate()+1))if(d.getUTCDay()%6)days.push(d.toISOString().slice(0,10));
+  const f2f=()=>({...payload(),requestId:randomUUID(),program:'academic',branch:'pila',area:'laguna-pila',dates:days});
+  const {service,calendar}=harness(t);
+  const results=await Promise.allSettled(Array.from({length:25},()=>service.book(f2f(),NOW)));
+  const ok=results.filter(r=>r.status==='fulfilled'),failed=results.filter(r=>r.status==='rejected');
+  assert.equal(ok.length,2,'two learners share the hour');
+  assert(failed.every(r=>r.reason instanceof BookingError&&r.reason.status<500),failed.map(r=>r.reason?.message).join(' | '));
+  assert.equal(calendar.creates,40,'only the two winners reached the calendar');
+  await assert.rejects(service.book({...payload(),requestId:randomUUID()},NOW),e=>e instanceof BookingError&&e.status<500,'online is blocked once face to face is booked');
+  // mixed race on a fresh teacher calendar: never one online plus face to face in the same hour
+  const fresh=harness(t),mixed=await Promise.allSettled(Array.from({length:20},(_,i)=>fresh.service.book(i%2?f2f():{...payload(),requestId:randomUUID()},NOW)));
+  const won=mixed.map((r,i)=>r.status==='fulfilled'?(i%2?'f2f':'online'):null).filter(Boolean);
+  assert(won.length===1&&won[0]==='online'||won.length>=1&&won.length<=2&&won.every(w=>w==='f2f'),'winners: '+won.join(','));
+  assert(mixed.every(r=>r.status==='fulfilled'||r.reason instanceof BookingError&&r.reason.status<500));
+});
+test('a repeated submission while the first is still confirming gets a calm wait message, then the same booking',async t=>{
+  let release;const gate=new Promise(r=>release=r);
+  const {service,calendar}=harness(t);const create=calendar.create.bind(calendar);let inFlight=0,peak=0;
+  calendar.create=async(b,s)=>{inFlight++;peak=Math.max(peak,inFlight);await gate;inFlight--;return create(b,s);};
+  const body=payload(),first=service.book(body,NOW);await new Promise(r=>setTimeout(r,10));
+  await assert.rejects(service.book(body,NOW),e=>e.status===409&&/still being confirmed/.test(e.message)&&Boolean(e.details?.reference));
+  release();const done=await first;assert.equal(peak,5,'calendar entries are written five at a time');
+  assert.equal((await service.book(body,NOW)).reference,done.reference,'pressing Confirm again returns the same booking');
+});
+test('a failed calendar write in a batch removes every session, including writes that were in flight with it',async t=>{
+  const days=[];for(let d=new Date('2030-06-03T00:00:00Z');days.length<20;d.setUTCDate(d.getUTCDate()+1))if(d.getUTCDay()%6)days.push(d.toISOString().slice(0,10));
+  const {service,calendar,store}=harness(t,{failAt:7});
+  await assert.rejects(service.book({...payload(),program:'academic',branch:'pila',area:'laguna-pila',dates:days},NOW),e=>e instanceof BookingError&&/No sessions were confirmed/.test(e.message));
+  assert.equal(calendar.creates,10,'the failing batch settles; no later batch starts');assert.equal(calendar.events.size,0,'nothing is left on the calendar');
 });
