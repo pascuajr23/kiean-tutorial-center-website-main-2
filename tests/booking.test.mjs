@@ -386,6 +386,12 @@ test('admin manages locations: add, photos, in-use protection, and booking picks
   const {path}=await up.json();assert.match(path,/^branch-photos\/[a-f0-9]{24}\.png$/);
   const served=await fetch(base+'/'+path);assert.equal(served.status,200);assert.equal(served.headers.get('content-type'),'image/png');
   assert.equal((await post('/api/admin/branch-photos',{type:'application/pdf',data:Buffer.from('%PDF-1').toString('base64')})).status,400);
+  const visibility=cfg.branches.map(b=>b.id==='pila'?{...b,homepage:false}:b);
+  assert.equal((await post('/api/admin/branches',{branches:visibility})).status,200);
+  const publicBranches=(await (await fetch(base+'/api/config')).json()).branches;
+  assert.equal(publicBranches.find(b=>b.id==='pila').homepage,false);
+  assert(publicBranches.filter(b=>b.id!=='pila').every(b=>b.homepage!==false),'hiding one location must not hide other locations');
+  assert.equal((await post('/api/admin/branches',{branches:cfg.branches})).status,200);
   // add a new location serving Imus with Playgroup
   const fresh={id:'dasma',name:'Dasmariñas',address:'Somewhere, Dasmariñas, Cavite',available:true,programs:['academic','playgroup'],areas:['cavite-imus','cavite-dasmarinas'],photos:[path]};
   const saved=await post('/api/admin/branches',{branches:[...cfg.branches,fresh]});assert.equal(saved.status,200);
