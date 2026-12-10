@@ -91,6 +91,7 @@ flowchart LR
 
 ## Documentation
 
+- **[Admin Dashboard Handbook](docs/admin-handbook.pdf)** ([HTML version](docs/admin-handbook.html)): step-by-step staff guide to managing teachers, programs, locations, payments, homepage photos and backups.
 - **[ROADMAP.md](ROADMAP.md):** what has shipped, what is next, and the phases for growing to many branches and centers.
 - **[DEPLOY.md](DEPLOY.md):** from an empty server to a live site, with Google Cloud setup, Docker, Caddy, Cloudflare, backups and troubleshooting.
 - **[SECURITY.md](SECURITY.md):** how to report a vulnerability privately.
