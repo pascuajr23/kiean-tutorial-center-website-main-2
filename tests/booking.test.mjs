@@ -736,6 +736,10 @@ test('geo-fences cover the whole Philippines: whole provinces or single cities, 
   // a branch saved with old ids validates and is upgraded; unknown places are refused
   const [b]=validateBranches([{...DEFAULT_BRANCHES[0],areas:['other-luzon-bicol-region'],f2fAreas:['laguna-san-pedro']}]);
   assert(b.areas.includes('province:albay')&&b.areas.includes('province:sorsogon'));
+  assert.equal(b.homepage,true);
+  assert.equal(validateBranches([{...DEFAULT_BRANCHES[0],homepage:false}])[0].homepage,false);
+  assert.throws(()=>validateBranches([{...DEFAULT_BRANCHES[0],homepage:'yes'}]),/Location switches/);
+  assert.equal(publicConfig({...config,branches:[{...DEFAULT_BRANCHES[0],homepage:false}]}).branches[0].homepage,false);
   assert.throws(()=>validateBranches([{...DEFAULT_BRANCHES[0],areas:['province:atlantis']}]),/online service areas/);
   // a Cebu family sees online teachers from a branch whose online area includes Cebu, and no branch in person
   const cebu=DEFAULT_BRANCHES.map(x=>x.id==='natania'?{...x,areas:[...x.areas,'province:cebu']}:x);

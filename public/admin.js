@@ -225,7 +225,9 @@ function locationCard(b){
   const item=node('div','program-item'),card=node('button','teacher-summary location-summary');card.type='button';
   const head=node('div','summary-head'),title=node('div','summary-title'),tags=node('div','summary-tags');
   const tag=(text,kind)=>{const t=node('span','summary-tag',text);t.dataset.kind=kind;tags.append(t);};
-  tag(b.available!==false?'Accepting bookings':'Disabled',b.available!==false?'on':'off');tag(`${b.photos.length} photo${b.photos.length===1?'':'s'}`,'off');
+  tag(b.available!==false?'Accepting bookings':'Disabled',b.available!==false?'on':'off');
+  if(b.homepage===false)tag('Hidden from homepage','off');
+  tag(`${b.photos.length} photo${b.photos.length===1?'':'s'}`,'off');
   title.append(node('strong','',b.name),tags);head.append(title);card.append(head,node('p','location-address',b.address||'No address yet'));
   const meta=node('dl','summary-meta');
   const inPerson=(b.f2fAreas||[]).length;
@@ -329,7 +331,7 @@ locForm.addEventListener('invalid',()=>showLocTab('details'),true);
 function openLocation(branch){
   editingLocation=branch?.id||null;draftPhotos=[...(branch?.photos||[])];
   $('#location-editor-title').textContent=branch?branch.name:'New location';
-  locForm.elements.name.value=branch?.name||'';locForm.elements.address.value=branch?.address||'';locForm.elements.available.checked=branch?branch.available!==false:true;
+  locForm.elements.name.value=branch?.name||'';locForm.elements.address.value=branch?.address||'';locForm.elements.available.checked=branch?branch.available!==false:true;locForm.elements.homepage.checked=branch?branch.homepage!==false:true;
   $('#location-programs').replaceChildren(...PROGRAMS.filter(p=>p.mode==='branch').map(p=>checkbox('programs',p.id,p.available===false?`${p.name} (disabled)`:p.name,Boolean(branch?.programs.includes(p.id)))));
   draftGeo={f2fAreas:geoSort(branch?.f2fAreas||[]),areas:geoSort(branch?.areas||[])};
   renderGeo('f2fAreas');renderGeo('areas');countLocAreas();showLocTab('details');
@@ -363,7 +365,7 @@ locForm.addEventListener('submit',event=>{
   const name=locForm.elements.name.value.trim(),current=locations.find(b=>b.id===editingLocation);
   let id=current?.id;if(!id){id=slug(name)||'location';for(let n=2;locations.some(b=>b.id===id);n++)id=`${slug(name)}-${n}`;}
   const checked=group=>[...locForm.querySelectorAll(`input[name="${group}"]:checked`)].map(i=>i.value);
-  const branch={...current,id,name,address:locForm.elements.address.value.trim(),available:locForm.elements.available.checked,programs:checked('programs'),f2fAreas:draftGeo.f2fAreas,areas:draftGeo.areas,photos:draftPhotos,paymentQrs:checked('paymentQrs')};
+  const branch={...current,id,name,address:locForm.elements.address.value.trim(),available:locForm.elements.available.checked,homepage:locForm.elements.homepage.checked,programs:checked('programs'),f2fAreas:draftGeo.f2fAreas,areas:draftGeo.areas,photos:draftPhotos,paymentQrs:checked('paymentQrs')};
   const next=current?locations.map(b=>b.id===id?branch:b):[...locations,branch];
   saveLocations(next,`${name} saved. The website, booking page and teacher options now use it.`);
 });

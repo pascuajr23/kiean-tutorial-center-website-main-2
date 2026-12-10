@@ -102,7 +102,10 @@
         <div class="loc-panel" role="tabpanel" id="loc-panel-details" aria-labelledby="loc-tab-details">
           <label class="admin-field">Location name<input name="name" required maxlength="80"></label>
           <label class="admin-field">Address<textarea name="address" rows="2" maxlength="300"></textarea></label>
-          <label class="availability-switch"><input type="checkbox" name="available"> Accepting bookings</label>
+          <div class="choice-list">
+            <label class="availability-switch"><input type="checkbox" name="available"> Accepting bookings</label>
+            <label class="availability-switch"><input type="checkbox" name="homepage"> Show on homepage</label>
+          </div>
           <fieldset class="location-block"><legend>Programs offered</legend><div id="location-programs" class="choice-list"></div></fieldset>
           <fieldset class="location-block"><legend>Payment QR codes</legend><p class="selection-hint">Parents booking this location see these QR codes at the payment step. Add new codes in Payment QR.</p><div id="location-qrs" class="choice-list"></div></fieldset>
           <fieldset class="location-block"><legend>Photos</legend><ul id="location-photos" class="photo-list"></ul><label class="file-field">Add photos <span>(JPG, PNG or WebP · 5 MB each · up to 12)</span><input id="location-photo-input" type="file" accept="image/jpeg,image/png,image/webp" multiple></label><small id="photo-status" class="file-count" aria-live="polite"></small></fieldset>
