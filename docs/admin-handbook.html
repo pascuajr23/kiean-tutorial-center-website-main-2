@@ -1,277 +1,351 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="noindex, nofollow">
-  <title>Admin Dashboard Handbook | KieAn Tutorial Center</title>
-  <style>
-    @font-face{font-family:DM Sans;src:url("../public/assets/fonts/dm-sans-latin.woff2") format("woff2");font-weight:100 900;font-display:swap}
-    @font-face{font-family:Nunito;src:url("../public/assets/fonts/nunito-latin.woff2") format("woff2");font-weight:100 900;font-display:swap}
-    :root{--blue:#24529a;--blue-dark:#183b72;--blue-pale:#edf3fb;--orange:#f47b20;--ink:#253144;--muted:#647184;--line:#dce3e9;--paper:#fffefa;--green:#327454;--green-pale:#edf7f0;--shadow:0 12px 35px #1a2e4614}
-    *{box-sizing:border-box}
-    html{scroll-behavior:smooth}
-    body{margin:0;background:#edf0f2;color:var(--ink);font:15px/1.65 "DM Sans",Arial,sans-serif}
-    a{color:var(--blue)}
-    .book{max-width:980px;margin:32px auto;background:var(--paper);box-shadow:var(--shadow)}
-    .page{position:relative;min-height:1100px;padding:62px 72px 72px;overflow:hidden;border-bottom:1px solid var(--line);background:var(--paper)}
-    .page:last-child{border:0}
-    .page-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;padding-bottom:15px;border-bottom:1px solid var(--line)}
-    .page-head img{width:128px;height:auto}
-    .page-head span,.eyebrow{color:var(--blue);font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
-    h1,h2,h3{font-family:Nunito,Arial,sans-serif;line-height:1.15}
-    h1{margin:12px 0 15px;color:var(--blue-dark);font-size:48px;font-weight:900;letter-spacing:-.03em}
-    h2{margin:0 0 14px;color:var(--blue-dark);font-size:31px;font-weight:900;letter-spacing:-.02em}
-    h3{margin:21px 0 8px;color:var(--blue-dark);font-size:19px;font-weight:850}
-    p{margin:0 0 13px}
-    .lead{max-width:660px;color:var(--muted);font-size:18px;line-height:1.55}
-    .cover{display:flex;min-height:1100px;flex-direction:column;justify-content:space-between;padding:65px 72px;background:linear-gradient(145deg,#fffefa 0%,#fffefa 55%,#f2f6fb 55%,#edf3fb 100%)}
-    .cover img{width:190px;height:auto}
-    .cover h1{max-width:700px;margin:0;font-size:64px;line-height:1.02}
-    .cover .lead{max-width:580px;font-size:21px}
-    .cover-kicker{display:flex;align-items:center;gap:12px;color:var(--blue);font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
-    .cover-kicker:before{width:36px;height:3px;background:var(--orange);content:""}
-    .cover-note{max-width:630px;padding:16px 18px;border:1px solid #d5e0ed;border-radius:12px;background:#ffffffc9;color:#526174;font-size:13px}
-    .cover-meta{display:flex;justify-content:space-between;align-items:end;color:var(--muted);font-size:12px}
-    .callout{margin:18px 0;padding:15px 18px;border-left:4px solid var(--orange);border-radius:0 10px 10px 0;background:#fff3e8}
-    .callout strong{color:#8f4a12}
-    .callout.blue{border-color:var(--blue);background:var(--blue-pale)}
-    .callout.green{border-color:var(--green);background:var(--green-pale)}
-    .steps{counter-reset:step;display:grid;gap:13px;margin:16px 0;padding:0;list-style:none}
-    .steps li{position:relative;min-height:45px;padding:1px 0 0 53px}
-    .steps li:before{position:absolute;top:0;left:0;display:grid;width:35px;height:35px;place-items:center;border-radius:50%;background:var(--blue-pale);color:var(--blue);font-family:Nunito,Arial,sans-serif;font-size:16px;font-weight:900;counter-increment:step;content:counter(step)}
-    .steps strong{color:var(--blue-dark)}
-    .small{color:var(--muted);font-size:13px}
-    .real-shot{margin:24px 0 18px;padding:10px;border:1px solid #d5dce3;border-radius:14px;background:#f3f5f7;box-shadow:0 8px 20px #1a2e4610}
-    .real-shot img{display:block;width:auto;max-width:100%;height:auto;margin:0 auto;border-radius:8px}
-    .real-shot.wide img{width:100%}
-    .real-shot figcaption{display:flex;justify-content:space-between;gap:10px;margin-top:9px;color:var(--muted);font-size:10px}
-    .real-shot figcaption strong{color:var(--blue)}
-    .two-col{display:grid;grid-template-columns:1fr 1fr;gap:22px}
-    .mini-list{margin:7px 0;padding-left:18px;color:var(--muted);font-size:13px}
-    .mini-list li{margin:5px 0}
-    .contents{display:grid;grid-template-columns:1fr 1fr;gap:9px 18px;margin:18px 0 26px}
-    .contents a{display:flex;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;text-decoration:none}
-    .contents b{color:var(--orange)}
-    .contents span{color:var(--blue-dark);font-size:13px;font-weight:700}
-    .checklist{display:grid;grid-template-columns:1fr 1fr;gap:9px;padding:0;list-style:none}
-    .checklist li{position:relative;padding-left:24px;color:var(--muted);font-size:13px}
-    .checklist li:before{position:absolute;left:0;color:var(--green);font-size:16px;font-weight:900;content:"✓"}
-    .footer{position:absolute;right:72px;bottom:28px;left:72px;display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:10px;color:#8290a0;font-size:10px}
-    .footer b{color:var(--blue)}
-    @media(max-width:700px){
-      body{background:var(--paper)}.book{margin:0;box-shadow:none}.page,.cover{min-height:0;padding:32px 22px 65px}.cover{min-height:90vh}.cover h1{font-size:48px}h2{font-size:27px}.two-col,.contents,.checklist{grid-template-columns:1fr}.footer{right:22px;left:22px}
-    }
-    @page{size:Letter;margin:0}
-    @media print{
-      body{background:white;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-      .book{max-width:none;margin:0;box-shadow:none}
-      body{font-size:12px;line-height:1.45}
-      .page,.cover{width:8.5in;height:11in;min-height:11in;page-break-after:always;break-after:page;padding:.32in .5in .6in}
-      .page:last-child{page-break-after:auto;break-after:auto}
-      .cover{padding:.68in .5in;background:linear-gradient(145deg,#fffefa 0%,#fffefa 55%,#f2f6fb 55%,#edf3fb 55%)}
-      .page-head{margin-bottom:14px;padding-bottom:9px}
-      h2{margin-bottom:9px;font-size:27px}
-      .lead{font-size:16px}
-      .real-shot{margin:10px 0 9px;padding:6px;break-inside:avoid}
-      .real-shot img{max-height:3.65in}
-      .real-shot.wide img{max-height:3.1in}
-      .real-shot.login img{max-height:3.25in}
-      .real-shot.qr img{max-height:4in}
-      .page#start .real-shot img{max-height:2.15in}
-      .steps{gap:6px;margin:8px 0}
-      .steps li{min-height:29px;padding-left:42px}
-      .steps li:before{width:30px;height:30px}
-      .callout{margin:8px 0;padding:8px 11px}
-      .small{font-size:11px}
-      .footer{right:.5in;bottom:.12in;left:.5in}
-      a{text-decoration:none}
-    }
-  </style>
-</head>
-<body>
-  <main class="book">
-    <section class="cover">
-      <img src="../public/assets/kiean-logo.webp" alt="KieAn Tutorial Center">
-      <div>
-        <div class="cover-kicker">Center operations · Staff handbook</div>
-        <h1>Using the<br>Admin Dashboard</h1>
-        <p class="lead">A step-by-step guide to managing teachers, programs, branches, payment QR codes, homepage photos and backups.</p>
-        <div class="cover-note"><strong>About the screenshots:</strong> Captured from the local preview. Teacher, program, location and QR images show blank or unsaved drafts; no records were saved. The Permits image shows the current homepage gallery.</div>
-      </div>
-      <div class="cover-meta"><span>KieAn Tutorial Center</span><span>Staff reference · Updated December 2026</span></div>
-    </section>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>KieAn Admin Panel Guidebook</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+@font-face{font-family:'DM Sans';font-weight:400 900;src:url('../public/assets/fonts/dm-sans-latin.woff2') format('woff2')}
+@font-face{font-family:'Nunito';font-weight:700 900;src:url('../public/assets/fonts/nunito-latin.woff2') format('woff2')}
+@page{size:A4;margin:16mm 16mm 18mm}
+:root{--navy:#123B8E;--ink:#26344D;--muted:#5A6678;--orange:#D85F0B;--cream:#FFF8EF;--line:#E1E6EF;--red:#E5484D}
+*{box-sizing:border-box}
+body{margin:0;font:10.5pt/1.55 'DM Sans',Arial,sans-serif;color:var(--ink);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+h1,h2,h3{font-family:'Nunito',Arial,sans-serif;color:var(--navy);line-height:1.2;margin:0}
+h2{font-size:20pt;margin:0 0 6pt;break-before:page;padding-top:2pt}
+h2 .num{color:var(--orange);margin-right:6pt}
+h3{font-size:13pt;margin:16pt 0 5pt;break-after:avoid}
+p{margin:0 0 7pt}
+.lead{font-size:11.5pt;color:var(--muted);margin-bottom:10pt}
+ol.steps{counter-reset:s;list-style:none;padding:0;margin:4pt 0 10pt}
+ol.steps>li{counter-increment:s;position:relative;padding:0 0 5pt 30pt;break-inside:avoid}
+ol.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:19pt;height:19pt;border-radius:50%;background:var(--navy);color:#fff;font:700 9.5pt/19pt 'DM Sans',Arial;text-align:center}
+ol.steps.marked>li::before{background:var(--red)}
+ul{margin:3pt 0 9pt;padding-left:15pt}li{margin:0 0 3pt}
+figure{margin:6pt 0 12pt;break-inside:avoid;text-align:center}
+figure img{max-width:100%;max-height:118mm;border:1px solid var(--line);border-radius:6pt;box-shadow:0 2pt 8pt rgba(18,59,142,.08)}
+figure.tall img{max-height:165mm}figure.phone img{max-height:130mm}
+figure.pair{display:flex;gap:8pt;justify-content:center}figure.pair img{max-height:120mm}
+figcaption{font-size:8.5pt;color:var(--muted);margin-top:4pt}
+.note,.tip,.warn{border-radius:6pt;padding:7pt 10pt;margin:8pt 0 10pt;break-inside:avoid;font-size:10pt}
+.tip{background:#EEF6F1;border-left:0;border:1px solid #C6DFD2}.note{background:#EAF1FF;border:1px solid #CFDDF7}.warn{background:#FFF4E5;border:1px solid #F3D7AE}
+.tip b:first-child,.note b:first-child,.warn b:first-child{color:var(--navy)}
+table{width:100%;border-collapse:collapse;margin:6pt 0 12pt;font-size:9.5pt;break-inside:auto}
+th,td{text-align:left;vertical-align:top;padding:5pt 7pt;border-bottom:1px solid var(--line)}th{color:var(--navy);background:#F6F8FC;font-weight:700}
+tr{break-inside:avoid}
+.cover{height:260mm;display:flex;flex-direction:column;justify-content:space-between;padding:10mm 4mm}
+.cover img.logo{width:62mm}
+.cover h1{font-size:34pt;margin:14mm 0 4mm}
+.cover .sub{font-size:14pt;color:var(--muted);max-width:140mm}
+.cover .meta{font-size:10pt;color:var(--muted)}
+.cover .badge{display:inline-block;background:var(--navy);color:#fff;border-radius:20pt;padding:4pt 12pt;font-weight:700;font-size:10pt}
+.toc{columns:2;column-gap:12mm;font-size:10.5pt;padding:0;list-style:none}.toc li{margin:0 0 5pt;break-inside:avoid}.toc b{color:var(--orange);margin-right:5pt}
+kbd,.ui{font-weight:700;color:var(--navy)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10pt}
+.card{border:1px solid var(--line);border-radius:8pt;padding:9pt 11pt;break-inside:avoid}.card h4{margin:0 0 3pt;font:700 11pt 'Nunito',Arial;color:var(--navy)}
+.small{font-size:9pt;color:var(--muted)}
 
-    <section class="page" id="start">
-      <div class="page-head"><img src="../public/assets/kiean-logo.webp" alt="KieAn Tutorial Center"><span>01 · Getting started</span></div>
-      <span class="eyebrow">Welcome</span>
-      <h2>Sign in and find your way around</h2>
-      <p class="lead">The admin dashboard is where authorized staff maintain the public website and booking system. Changes are saved to the live site.</p>
-      <figure class="real-shot login">
-        <img src="screenshots/admin-sign-in.jpg" alt="KieAn admin sign-in screen with blank username and password fields">
-        <figcaption><strong>Actual sign-in screen</strong><span>Fields shown blank</span></figcaption>
-      </figure>
-      <figure class="real-shot wide">
-        <img src="screenshots/admin-dashboard-home.jpg" alt="Dashboard home navigation showing Teachers, Programs and Locations">
-        <figcaption><strong>Actual screen · local preview</strong><span>Dashboard home</span></figcaption>
-      </figure>
-      <ol class="steps">
-        <li>Open <strong>/admin</strong> on the KieAn website.</li>
-        <li>Enter the staff username and password, then choose <strong>Sign in</strong>.</li>
-        <li>Select an area on the dashboard home. Use <strong>Admin home</strong> near the top of a section to return.</li>
-        <li>When finished, select <strong>Sign out</strong>. The session also ends automatically after 8 hours.</li>
-      </ol>
-      <div class="callout blue"><strong>Before saving:</strong> Review the name, price, schedule and visibility switches. A successful save updates the public website or booking choices right away.</div>
-      <div class="footer"><span>KieAn Tutorial Center · Admin Dashboard Handbook</span><b>01</b></div>
-    </section>
+@media screen{body{max-width:900px;margin:0 auto;padding:24px 16px;background:#fff}h2{margin-top:40px;padding-top:24px;border-top:1px solid var(--line)}.cover{height:auto;padding:24px 0}figure img{max-height:none}}
+</style></head><body>
 
-    <section class="page" id="teachers">
-      <div class="page-head"><img src="../public/assets/kiean-logo.webp" alt="KieAn Tutorial Center"><span>02 · Teachers</span></div>
-      <span class="eyebrow">Schedules and availability</span>
-      <h2>Keep teacher profiles bookable</h2>
-      <p>Teacher cards are grouped into accepting-bookings and disabled sections. Open a card to edit one teacher at a time. A teacher appears in booking choices only when the profile, schedule, program and branch assignments, and Google Calendar connection are ready.</p>
-      <figure class="real-shot wide">
-        <img src="screenshots/admin-teacher-editor.jpg" alt="Teacher editor sample draft showing profile fields, program and branch choices, and weekly hours heading">
-        <figcaption><strong>Actual screen · unsaved new-teacher draft</strong><span>No teacher record created</span></figcaption>
-      </figure>
-      <ol class="steps">
-        <li>Choose <strong>Teachers</strong>, then select a teacher card. To create one, choose <strong>Add teacher</strong>.</li>
-        <li>Complete the teacher name, Google account email, short introduction, programs and branches. Include every program and branch this teacher should receive bookings for.</li>
-        <li>Under <strong>Weekly hours · Philippine Time</strong>, turn on each working day, choose <strong>Add hours</strong>, and set the start/end times and period type. Enter class size for group periods.</li>
-        <li>Choose <strong>Save teacher</strong> in the bottom-right action bar. Save before connecting Google; after adding a program or location later, return here, assign it under Programs or Branches, and save again.</li>
-        <li>After saving, open the teacher again. At the bottom-right of the teacher profile, choose <strong>Connect Google Calendar</strong>.</li>
-        <li>When Google sign-in/SSO opens, sign in with or select the exact Gmail address entered in <strong>Google account email</strong>, then approve access. Return to the profile and confirm <strong>Google Calendar connected</strong>.</li>
-        <li>Turn on <strong>Accepting bookings</strong> only when the profile, schedule, assignments and calendar are ready; save again. Saved assignments update booking options. Face-to-face programs must be offered at the branch, and group classes need a matching class period.</li>
-      </ol>
-      <p class="small">To pause a teacher, turn off accepting bookings and save. See Connections and safety before deleting.</p>
-      <div class="footer"><span>KieAn Tutorial Center · Admin Dashboard Handbook</span><b>02</b></div>
-    </section>
+<section class="cover">
+  <div><img class="logo" src="../public/assets/kiean-logo.png" alt="KieAn Tutorial Center">
+  <h1>Admin Panel Guidebook</h1>
+  <p class="sub">Step-by-step instructions for running the KieAn website: teachers, programs, locations, payment QR codes, homepage photos and backups.</p></div>
+  <div><p><span class="badge">Website version 1.0</span></p>
+  <p class="meta">For KieAn Tutorial Center staff · December 2026<br>Admin address: <b>kieantutorial.com/admin</b><br>Screenshots use sample teachers and a sample QR code, not real center data.</p></div>
+</section>
 
-    <section class="page" id="programs">
-      <div class="page-head"><img src="../public/assets/kiean-logo.webp" alt="KieAn Tutorial Center"><span>03 · Programs</span></div>
-      <span class="eyebrow">Prices, booking rules and homepage</span>
-      <h2>Keep program details consistent</h2>
-      <p>Programs control what families can book and see on the homepage. A program’s type is fixed after its first save.</p>
-      <figure class="real-shot">
-        <img src="screenshots/admin-program-editor.jpg" alt="New program form with type, booking and homepage switches, and price and session fields">
-        <figcaption><strong>Actual screen · blank new-program form</strong><span>Not saved</span></figcaption>
-      </figure>
-      <ol class="steps">
-        <li>Choose <strong>Programs</strong>, then open a program card. Choose <strong>Add program</strong> to create one.</li>
-        <li>For a new program, choose its type carefully: face-to-face tutorial, group class, or homepage card only (not bookable). The type cannot be changed after saving.</li>
-        <li>Set <strong>Accepting bookings</strong> and <strong>Show on homepage</strong> independently. For bookable programs, enter the rate, minimum/maximum sessions, lesson length, time blocked and booking note; complete the care rates and notes for Kiddie Care.</li>
-        <li>Complete the homepage card fields: icon, name, tagline, description, details, price text/note and button settings. Check that public price text agrees with the booking rate.</li>
-        <li>Choose <strong>Save program</strong> in the bottom-right action bar. Use the up/down arrows on the list to reorder cards; order saves automatically.</li>
-        <li>To publish a new bookable program, open each relevant teacher under <strong>Teachers</strong>, select the program, and save. For face-to-face, also select it under the location’s <strong>Programs offered</strong> and save that location. These saved assignments update booking choices.</li>
-      </ol>
-      <div class="footer"><span>KieAn Tutorial Center · Admin Dashboard Handbook</span><b>03</b></div>
-    </section>
+<h2>Contents</h2>
+<ol class="toc">
+<li><b>1</b>Before you start</li>
+<li><b>2</b>Signing in and out</li>
+<li><b>3</b>The home screen</li>
+<li><b>4</b>Connecting the center's Google account</li>
+<li><b>5</b>Teachers</li>
+<li><b>6</b>Programs</li>
+<li><b>7</b>Locations (branches)</li>
+<li><b>8</b>Payment QR codes</li>
+<li><b>9</b>Permits and Feedback photos</li>
+<li><b>10</b>Backups</li>
+<li><b>11</b>Turning things off and deleting safely</li>
+<li><b>12</b>Using the admin panel on a phone</li>
+<li><b>13</b>How bookings work (what parents see)</li>
+<li><b>14</b>Troubleshooting and quick answers</li>
+</ol>
+<div class="note"><b>How to read the pictures.</b> Red boxes with a number show what to click or fill in. The numbers match the numbered steps next to each picture.</div>
 
-    <section class="page" id="locations">
-      <div class="page-head"><img src="../public/assets/kiean-logo.webp" alt="KieAn Tutorial Center"><span>04 · Locations</span></div>
-      <span class="eyebrow">Branches, areas and homepage visibility</span>
-      <h2>Show or hide each branch individually</h2>
-      <p>Each location has its own visibility controls. Changing one branch does not switch the others.</p>
-      <figure class="real-shot">
-        <img src="screenshots/admin-location-editor.jpg" alt="New location form with separate Accepting bookings and Show on homepage switches">
-        <figcaption><strong>Actual screen · blank new-location form</strong><span>Visibility switches are independent</span></figcaption>
-      </figure>
-      <ol class="steps">
-        <li>Choose <strong>Locations</strong> and open the branch you want to change. To add one, choose <strong>Add location</strong>.</li>
-        <li>On <strong>Details</strong>, enter the location name and address. Set <strong>Accepting bookings</strong> and <strong>Show on homepage</strong> independently; turn off only homepage visibility to hide a branch while keeping bookings open.</li>
-        <li>Under <strong>Programs offered</strong>, select the services available at this branch. Under <strong>Payment QR codes</strong>, select the codes families should see at payment. Add or remove branch photos as needed.</li>
-        <li>Open <strong>Face-to-face areas</strong> and add the places families can travel from to attend this branch.</li>
-        <li>Open <strong>Online areas</strong> and add places served by online teachers based at this branch. Areas only in the online list are online-only.</li>
-        <li>Choose <strong>Save location</strong> in the bottom-right action bar.</li>
-        <li>To assign a newly added branch, open each relevant teacher under <strong>Teachers</strong>, select the branch under Branches, and save. This updates booking choices; face-to-face bookings also need an offered program and a matching Face-to-face area.</li>
-      </ol>
-      <p class="small">The branch order can be changed with the up/down controls on its card. To delete a branch, disable and save it first; check teacher assignments and other dependencies before confirming.</p>
-      <div class="footer"><span>KieAn Tutorial Center · Admin Dashboard Handbook</span><b>04</b></div>
-    </section>
+<h2><span class="num">1</span>Before you start</h2>
+<p class="lead">The admin panel is where staff change everything parents see on the website, without needing a programmer.</p>
+<ul>
+<li><b>Changes show right away.</b> When you press a <span class="ui">Save</span> button, the website updates immediately. Nothing needs to be published separately.</li>
+<li><b>Save before you leave a screen.</b> Each screen has its own orange <span class="ui">Save</span> button. If you leave without saving, your changes are lost (the page warns you for photos and teachers).</li>
+<li><b>Nothing is deleted by accident.</b> Teachers, programs, locations and QR codes must be turned off and saved first. Only then can they be deleted, with three confirmations (see section 11).</li>
+<li><b>Times are Philippine Time.</b> Every schedule in the admin panel uses Philippine Time, even if you are abroad.</li>
+<li><b>Keep the login private.</b> Only trusted staff should have the admin username and password. Never send it by chat or email; keep it in a password manager.</li>
+</ul>
+<div class="tip"><b>Tip:</b> the admin panel works on a computer, tablet or phone. A computer is easiest for long edits such as weekly schedules.</div>
 
-    <section class="page" id="payments">
-      <div class="page-head"><img src="../public/assets/kiean-logo.webp" alt="KieAn Tutorial Center"><span>05 · Payment QR</span></div>
-      <span class="eyebrow">GCash payment setup</span>
-      <h2>Add a QR, then assign it to branches</h2>
-      <p>QR codes are managed once in Payment QR and then selected for the locations that should show them during booking.</p>
-      <figure class="real-shot qr">
-        <img src="screenshots/admin-payment-qr-editor.jpg" alt="New payment QR form showing image upload, account fields and booking visibility settings">
-        <figcaption><strong>Actual screen · blank payment-QR form</strong><span>No account details entered</span></figcaption>
-      </figure>
-      <ol class="steps">
-        <li>Choose <strong>Payment QR</strong>, then choose <strong>Add QR code</strong>.</li>
-        <li>Upload the correct QR image (JPG, PNG or WebP; maximum 5 MB). Enter the account name and GCash number; add an optional label for staff.</li>
-        <li>Choose whether it is used for online tutorial bookings, shown on the booking page and/or the default on How to Pay. Only one QR can be the default.</li>
-        <li>Choose <strong>Save QR code</strong> in the bottom-right action bar.</li>
-        <li>Open <strong>Locations</strong>, edit each branch that should use this code, select it under <strong>Payment QR codes</strong>, then save the location. A QR is not assigned automatically when created.</li>
-      </ol>
-      <div class="callout"><strong>Booking system update:</strong> After saving the location assignment, families booking that branch can see the selected QR at payment when the code is enabled for the booking page. One code can be assigned to multiple locations.</div>
-      <p class="small">To remove a QR, turn off Show on booking page, unassign it from all locations, save those changes, then use the delete confirmation.</p>
-      <div class="footer"><span>KieAn Tutorial Center · Admin Dashboard Handbook</span><b>05</b></div>
-    </section>
+<h2><span class="num">2</span>Signing in and out</h2>
+<p class="lead">Open <b>kieantutorial.com/admin</b>, or press <span class="ui">Admin login</span> at the bottom of any page on the website.</p>
+<figure><img src="screenshots/admin-guide/01-sign-in.jpg" alt="The sign-in page" loading="lazy"><figcaption>The sign-in page</figcaption></figure>
+<ol class="steps marked">
+<li>Type the admin <b>Username</b>.</li>
+<li>Type the <b>Password</b>.</li>
+<li>Press <span class="ui">Sign in</span>. You arrive at the home screen.</li>
+</ol>
+<ul>
+<li><b>Staying signed in:</b> you stay signed in for 8 hours, or until you press <span class="ui">Sign out</span> (top right of every admin screen). Always sign out on shared computers.</li>
+<li><b>Wrong password:</b> after 10 wrong attempts within 15 minutes, sign-in is blocked from that internet connection for 15 minutes. Wait, then try again carefully.</li>
+<li><b>On a phone:</b> the username box does not auto-capitalise, so type the username exactly as given.</li>
+</ul>
 
-    <section class="page" id="galleries">
-      <div class="page-head"><img src="../public/assets/kiean-logo.webp" alt="KieAn Tutorial Center"><span>06 · Homepage photos</span></div>
-      <span class="eyebrow">Permits and parent feedback</span>
-      <h2>Update photo galleries carefully</h2>
-      <p>Permits and Feedback are separate homepage galleries. Uploaded changes are drafts until you save them.</p>
-      <figure class="real-shot wide">
-        <img src="screenshots/admin-permits-editor.jpg" alt="Permits gallery editor with caption fields and move or remove controls">
-        <figcaption><strong>Actual screen · existing Permits gallery</strong><span>Current public gallery content</span></figcaption>
-      </figure>
-      <ol class="steps">
-        <li>Choose <strong>Permits</strong> or <strong>Feedback</strong> on the dashboard home.</li>
-        <li>Use <strong>Add photos</strong> to upload images (JPG, PNG or WebP; 5 MB each; up to 30 images per gallery).</li>
-        <li>For Permits, enter a caption for every image. For both galleries, review the order and remove any image that should not be public.</li>
-        <li>Choose <strong>Save photos</strong> and wait for the success message. The homepage updates after saving.</li>
-      </ol>
-      <div class="callout blue"><strong>Privacy check:</strong> Before publishing feedback, confirm you have permission to share it and that it does not expose a child’s private information, contact details or other sensitive data.</div>
-      <p class="small">If you navigate away with unsaved photo edits, the dashboard asks whether to discard them. Choose Cancel/Stay if you still need those changes.</p>
-      <div class="footer"><span>KieAn Tutorial Center · Admin Dashboard Handbook</span><b>06</b></div>
-    </section>
+<h2><span class="num">3</span>The home screen</h2>
+<p class="lead">After signing in you see "What do you want to edit?". Press a card to open that screen. Every screen has <span class="ui">← Admin home</span> at the top to come back here.</p>
+<figure class="tall"><img src="screenshots/admin-guide/02-home.jpg" alt="The admin home screen" loading="lazy"><figcaption>The admin home screen</figcaption></figure>
+<table>
+<tr><th>Card</th><th>What you change there</th></tr>
+<tr><td><b>Teachers</b></td><td>Names, emails, programs, branches, weekly hours, Google Calendar connection, and whether each teacher takes bookings.</td></tr>
+<tr><td><b>Programs</b></td><td>Program names, prices, number of sessions, lesson length, homepage cards and their order.</td></tr>
+<tr><td><b>Locations</b></td><td>Branch name, address, photos, programs offered, payment QR codes, the areas each branch serves, and the order on the homepage.</td></tr>
+<tr><td><b>Payment QR</b></td><td>GCash QR codes that parents scan to pay.</td></tr>
+<tr><td><b>Permits</b> / <b>Feedback</b></td><td>The photo galleries on the homepage.</td></tr>
+<tr><td><b>Backups</b></td><td>The automatic nightly backup, a "Back up now" button and downloads.</td></tr>
+<tr><td><b>Admin Google account</b></td><td>The center's Google account that sends booking emails and online-lesson invitations (section 4).</td></tr>
+</table>
 
-    <section class="page" id="safety">
-      <div class="page-head"><img src="../public/assets/kiean-logo.webp" alt="KieAn Tutorial Center"><span>07 · Connections and safety</span></div>
-      <span class="eyebrow">Google accounts, backups and safe changes</span>
-      <h2>Protect access and keep a backup</h2>
-      <div class="two-col">
-        <div>
-          <h3>Google connections</h3>
-          <p>Two kinds of Google connections support the service:</p>
-          <ul class="mini-list">
-            <li><strong>Teacher Calendar:</strong> connect each teacher’s own Google account from that teacher’s profile. It provides availability and receives lesson events.</li>
-            <li><strong>Admin Google account:</strong> use the dashboard home connection for booking emails and online-lesson invitations.</li>
-          </ul>
-          <p class="small">If a connection says it is not connected, use Connect or Reconnect and finish authorization in Google. Confirm status after returning.</p>
-        </div>
-        <div>
-          <h3>Backups</h3>
-          <p>Automatic backups run each night at midnight Philippine time and retain the newest 14 days. They include the booking database, settings and uploaded photos; receipts and server secrets are excluded.</p>
-          <ol class="steps">
-            <li>Choose <strong>Backups</strong> on the home screen.</li>
-            <li>Check the newest backup date and contents.</li>
-            <li>Choose <strong>Back up now</strong> if you need a fresh copy.</li>
-            <li>Use <strong>Download bookings</strong> or <strong>Download settings</strong> to save a copy securely.</li>
-          </ol>
-        </div>
-      </div>
-      <div class="callout"><strong>Downloaded backups contain sensitive business data.</strong> Store them only in an approved, access-controlled location. Do not send them in public chats or share links broadly.</div>
-      <h3>Pause first; delete only when sure</h3>
-      <p>For teachers, programs, locations and QR codes, switch off availability and save before attempting deletion. Remove dependencies first; built-in programs can be disabled but not deleted. The dashboard requires multiple confirmations and typing the exact name; the server also checks that the item is safe to remove. Past bookings are retained.</p>
-      <h3>Quick pre-publish checklist</h3>
-      <ul class="checklist">
-        <li>Correct teacher, branch or program selected</li>
-        <li>Booking availability and homepage visibility checked separately</li>
-        <li>Prices, schedule and booking rules reviewed</li>
-        <li>Google connection status confirmed when needed</li>
-        <li>QR code assigned to the right locations</li>
-        <li>Photo captions and privacy checked</li>
-        <li>Save success message received</li>
-        <li>Public page checked after the change</li>
-      </ul>
-      <div class="callout green"><strong>When something looks wrong:</strong> Don’t repeat destructive changes. Note the section, item and error message; check the saved public page and contact the site administrator if the issue persists.</div>
-      <div class="footer"><span>KieAn Tutorial Center · Admin Dashboard Handbook</span><b>07</b></div>
-    </section>
-  </main>
-</body>
-</html>
+<h2><span class="num">4</span>Connecting the center's Google account</h2>
+<p class="lead">The website sends every booking email and every Google Meet invitation from the center's own Google account. It must be connected once.</p>
+<figure><img src="screenshots/admin-guide/03-center-account.jpg" alt="The Admin Google account card at the bottom of the home screen" loading="lazy"><figcaption>The Admin Google account card at the bottom of the home screen</figcaption></figure>
+<ol class="steps marked">
+<li>On the home screen, find <b>Admin Google account</b> and press <span class="ui">Connect</span>.</li>
+</ol>
+<ol class="steps">
+<li>Google opens. Choose the center's Gmail account (the one named on the card).</li>
+<li>Review the permissions (send email, manage calendar events, create Meet links) and press <span class="ui">Continue</span> or <span class="ui">Allow</span>.</li>
+<li>You return to the admin panel. The card now shows a green <b>Connected</b> status.</li>
+</ol>
+<div class="warn"><b>If it says "Not connected":</b> parents cannot receive emails and online lessons cannot get a Meet link. Press <span class="ui">Connect</span> again. Do the same if Google ever asks you to approve new permissions.</div>
+
+<h2><span class="num">5</span>Teachers</h2>
+<p class="lead">A teacher appears on the booking page only when they are <b>accepting bookings</b>, have a <b>real Google email</b>, have <b>connected Google Calendar</b>, and have at least one program, branch and weekly hour.</p>
+<h3>5.1 The teacher list</h3>
+<figure><img src="screenshots/admin-guide/04-teachers.jpg" alt="Teachers screen. Each card shows the teacher&#x27;s status, programs, branches and weekly hours." loading="lazy"><figcaption>Teachers screen. Each card shows the teacher's status, programs, branches and weekly hours.</figcaption></figure>
+<ol class="steps marked">
+<li>Press a teacher's card (or <span class="ui">Edit schedule →</span>) to open it.</li>
+<li>Press <span class="ui">+ Add teacher</span> to create a new teacher.</li>
+</ol>
+<p>The coloured tags on each card tell you what still needs doing:</p>
+<table>
+<tr><th>Tag</th><th>Meaning</th><th>What to do</th></tr>
+<tr><td>Needs real email</td><td>The teacher still has a placeholder email.</td><td>Enter their real Google email (5.2).</td></tr>
+<tr><td>Calendar not connected</td><td>The teacher has not linked their Google Calendar.</td><td>Send them the Connect link (5.4).</td></tr>
+<tr><td>Accepting bookings</td><td>Parents can book this teacher.</td><td>Untick it to pause the teacher.</td></tr>
+</table>
+<p class="small">The <span class="ui">Add 14 portfolio teachers</span> button adds the teachers from the 2026 portfolio in one click. They arrive paused with placeholder emails, ready for you to complete.</p>
+
+<h3>5.2 Teacher details, programs and branches</h3>
+<figure><img src="screenshots/admin-guide/05-teacher-details.jpg" alt="The top of the teacher editor" loading="lazy"><figcaption>The top of the teacher editor</figcaption></figure>
+<ol class="steps marked">
+<li><b>Accepting bookings:</b> tick to let parents book this teacher; untick to pause them (for leave, for example).</li>
+<li><b>Teacher name:</b> the name parents see.</li>
+<li><b>Google account email:</b> the teacher's own Gmail or Google Workspace address. Bookings go to this calendar.</li>
+<li><b>Short introduction:</b> one or two sentences shown on the booking page.</li>
+</ol>
+<ol class="steps">
+<li>Under <b>Programs</b>, tick every program this teacher teaches.</li>
+<li>Under <b>Branches</b>, tick every branch they teach at. Tick <b>Online</b> if they teach online lessons. Online teachers are shown to families in the areas served by the branches you tick, so tick at least one branch as well.</li>
+</ol>
+<div class="note"><b>Check the hint under Branches.</b> It lists which branches offer each program, so a teacher is never linked to a program their branch doesn't run.</div>
+
+<h3 style="break-before:page">5.3 Weekly hours</h3>
+<p>Weekly hours are the times a teacher <i>can</i> be booked. The website also checks the teacher's Google Calendar, so anything already in their calendar is never offered.</p>
+<figure><img src="screenshots/admin-guide/07-teacher-hours.jpg" alt="Weekly hours for each day, in Philippine Time" loading="lazy"><figcaption>Weekly hours for each day, in Philippine Time</figcaption></figure>
+<ol class="steps marked">
+<li><b>Set the time:</b> tick the day (Monday, Tuesday…), then choose the start hour, minutes and AM/PM, and the end time.</li>
+<li><b>Choose what the time is for:</b> <i>Any program</i>, <i>Online only</i>, <i>Face to face only</i>, <i>SPED face to face only</i>, or a class period (<i>Toddler Playgroup class</i>, <i>Nursery Class</i>, <i>KieAn Kiddie Care day</i> or <i>night</i>). For a class, also enter the <b>Class size</b> (how many learners it takes).</li>
+<li><b>Remove a time block:</b> press <span class="ui">×</span>.</li>
+<li><b>Add another block on the same day:</b> press <span class="ui">Add hours</span> (for example, a morning block and an afternoon block with lunch in between).</li>
+</ol>
+<div class="tip"><b>Good to know:</b> face-to-face Academic and After School tutorials can take <b>2 learners in the same hour</b>. Online lessons and SPED are always one learner per hour, and an online lesson and a face-to-face lesson never share an hour.</div>
+
+<h3>5.4 Saving and connecting Google Calendar</h3>
+<figure><img src="screenshots/admin-guide/08-teacher-save.jpg" alt="The bottom of the teacher editor" loading="lazy"><figcaption>The bottom of the teacher editor</figcaption></figure>
+<ol class="steps marked">
+<li>Press <span class="ui">Save teacher</span>. The teacher list updates.</li>
+<li>Press <span class="ui">← All teachers</span> to return to the list.</li>
+</ol>
+<p><b>Connecting the teacher's Google Calendar</b> (once per teacher):</p>
+<ol class="steps">
+<li>Save the teacher's real email first. The bottom of the teacher editor then shows <span class="ui">Connect Google Calendar</span> (the same link is on the teacher's card).</li>
+<li>Send that link to the teacher (or open it with them). They must sign in with the <b>same Google email</b> you entered.</li>
+<li>They press <span class="ui">Allow</span> to let the website read their free and busy times and add booked sessions.</li>
+<li>Back in admin, the teacher's card shows <b>Calendar connected</b>. Bookings now appear in their calendar automatically.</li>
+</ol>
+
+<h2><span class="num">6</span>Programs</h2>
+<p class="lead">Programs control the homepage program cards and what parents can book, with prices.</p>
+<figure class="tall"><img src="screenshots/admin-guide/09-programs.jpg" alt="The Programs screen, in the same order as the homepage" loading="lazy"><figcaption>The Programs screen, in the same order as the homepage</figcaption></figure>
+<ol class="steps marked">
+<li>Press <span class="ui">+ Add program</span> to create a program. Choose its type first: <i>face-to-face tutorial</i>, <i>group class</i> or <i>homepage card only</i>. The type cannot be changed after saving.</li>
+<li>Press a program card (or <span class="ui">Edit program →</span>) to change it. Use <span class="ui">↑</span> and <span class="ui">↓</span> under a card to move it up or down the homepage.</li>
+</ol>
+
+<h3>6.1 Booking and price</h3>
+<figure class="tall"><img src="screenshots/admin-guide/10-program-editor.jpg" alt="The program editor" loading="lazy"><figcaption>The program editor</figcaption></figure>
+<ol class="steps marked">
+<li><b>Accepting bookings:</b> untick to stop new bookings for this program (the card can stay on the homepage).</li>
+<li><b>Price per session (₱):</b> the amount charged for each session. The booking total is worked out from this.</li>
+<li><b>Minimum sessions</b> and <b>Maximum sessions:</b> how many dates a parent must pick. The same minimum and maximum makes a fixed enrollment (for example a monthly class).</li>
+</ol>
+<ul>
+<li><b>Lesson minutes:</b> how long the lesson is.</li>
+<li><b>Time blocked per session:</b> how much of the teacher's time one booking uses, including any break.</li>
+<li><b>Booking page note:</b> a short line parents see when choosing the program.</li>
+</ul>
+
+<h3>6.2 Homepage card</h3>
+<figure class="tall"><img src="screenshots/admin-guide/11-program-homepage.jpg" alt="Homepage card settings, then Save" loading="lazy"><figcaption>Homepage card settings, then Save</figcaption></figure>
+<ol class="steps marked">
+<li><b>Show on homepage:</b> untick to hide the card from the homepage (bookings are not affected).</li>
+<li>Fill in the card: <b>Icon</b> (one emoji), <b>Tagline</b>, <b>Description</b>, <b>Details</b> (one per line), <b>Price text</b>, <b>Price note</b> and <b>Button text</b>.</li>
+<li>Press <span class="ui">Save program</span>.</li>
+</ol>
+<div class="note"><b>Online Tutorial and Kiddie Care</b> are built in. You can change their wording and prices, and Kiddie Care has its own rate table for day, night and walk-in stays.</div>
+
+<h2><span class="num">7</span>Locations (branches)</h2>
+<p class="lead">Each location is a branch: its address and photos, what it offers, which QR codes parents pay with, and which towns it serves.</p>
+<figure class="tall"><img src="screenshots/admin-guide/12-locations.jpg" alt="The Locations screen, in homepage order" loading="lazy"><figcaption>The Locations screen, in homepage order</figcaption></figure>
+<ol class="steps marked">
+<li>Press <span class="ui">+ Add location</span> to create a new branch.</li>
+<li>Press a location card (or <span class="ui">Edit location →</span>) to open it.</li>
+<li>Use <span class="ui">↑</span> and <span class="ui">↓</span> to change the order on the homepage and booking page.</li>
+</ol>
+<p>The location editor has three tabs: <b>Details</b>, <b>Face-to-face areas</b> and <b>Online areas</b>. Press <span class="ui">Save location</span> after changing any tab.</p>
+
+<h3>7.1 Details tab</h3>
+<figure class="tall"><img src="screenshots/admin-guide/13-location-details.jpg" alt="Details tab" loading="lazy"><figcaption>Details tab</figcaption></figure>
+<ol class="steps marked">
+<li><b>Accepting bookings:</b> untick to stop bookings at this branch.</li>
+<li><b>Show on homepage:</b> untick to hide the branch card from the homepage. It can still take bookings.</li>
+<li><b>Programs offered:</b> tick what this branch runs.</li>
+<li><b>Payment QR codes:</b> tick the QR codes parents booking this branch should see (add new codes in Payment QR first, section 8).</li>
+<li><b>Add photos:</b> choose JPG, PNG or WebP images (up to 5 MB each, 12 per branch). Remove a photo with its <span class="ui">×</span>.</li>
+</ol>
+<p>Also edit the <b>Location name</b> and <b>Address</b> at the top as needed.</p>
+
+<h3>7.2 Face-to-face areas tab</h3>
+<p>These are the towns whose families can book this branch <b>in person</b>. Keep it to towns near the branch.</p>
+<figure><img src="screenshots/admin-guide/14-location-f2f.jpg" alt="Adding a town" loading="lazy"><figcaption>Adding a town</figcaption></figure>
+<ol class="steps marked">
+<li>Open the <b>Face-to-face areas</b> tab. The number shows how many areas are listed.</li>
+<li>Choose a <b>province</b>.</li>
+<li>Choose one <b>city or municipality</b>, or <i>All of [province]</i> for the whole province.</li>
+<li>Press <span class="ui">Add</span>. The area appears as a chip below. Remove one with its <span class="ui">×</span>.</li>
+</ol>
+
+<h3>7.3 Online areas tab</h3>
+<p>These are the places whose families can book this branch's <b>online</b> teachers. Areas here that are not also under Face-to-face areas are offered online lessons only.</p>
+<figure><img src="screenshots/admin-guide/15-location-online.jpg" alt="Online areas, including families abroad" loading="lazy"><figcaption>Online areas, including families abroad</figcaption></figure>
+<ol class="steps marked">
+<li>Open the <b>Online areas</b> tab and add places the same way (province, then city or the whole province, then <span class="ui">Add</span>).</li>
+<li>Press <span class="ui">×</span> on a chip to remove that area.</li>
+</ol>
+<div class="tip"><b>Families abroad:</b> to let overseas families book online lessons with this branch's teachers, choose the province <b>Outside the Philippines</b> and press <span class="ui">Add</span>. It shows as <i>Families abroad (online only)</i>.</div>
+
+<h2><span class="num">8</span>Payment QR codes</h2>
+<p class="lead">Parents see the branch's GCash QR code at the last booking step and in their email if unpaid. Upload each QR once, then assign it to any number of branches.</p>
+<h3>8.1 Add a QR code</h3>
+<figure><img src="screenshots/admin-guide/16-payments-empty.jpg" alt="The Payment QR screen before any code is added" loading="lazy"><figcaption>The Payment QR screen before any code is added</figcaption></figure>
+<ol class="steps marked"><li>Press <span class="ui">+ Add QR code</span>.</li></ol>
+<figure class="tall"><img src="screenshots/admin-guide/17-qr-editor.jpg" alt="New payment QR code (sample image shown)" loading="lazy"><figcaption>New payment QR code (sample image shown)</figcaption></figure>
+<ol class="steps marked">
+<li><b>QR code image:</b> press <span class="ui">Choose File</span> and pick the QR picture from GCash (JPG, PNG or WebP, up to 5 MB). Add an optional <b>Label</b> so you can tell codes apart.</li>
+<li><b>Account name:</b> exactly as it appears in GCash.</li>
+<li><b>GCash number.</b></li>
+<li>Choose where it shows: <b>Use for online tutorial bookings</b>, <b>Show on booking page</b>, and <b>Default QR on the How to Pay page</b> (only one QR can be the default).</li>
+<li>Press <span class="ui">Save QR code</span>.</li>
+</ol>
+<h3>8.2 Assign it to branches</h3>
+<figure><img src="screenshots/admin-guide/18-payments-list.jpg" alt="The saved QR code. &quot;Used by&quot; shows which branches use it." loading="lazy"><figcaption>The saved QR code. "Used by" shows which branches use it.</figcaption></figure>
+<ol class="steps">
+<li>Go to <b>Locations</b> and open a branch.</li>
+<li>On the <b>Details</b> tab, tick the QR code under <b>Payment QR codes</b>.</li>
+<li>Press <span class="ui">Save location</span>. Repeat for each branch that uses this QR.</li>
+</ol>
+<div class="warn"><b>Check before you go live:</b> scan the QR with your own phone and confirm the account name and number match GCash.</div>
+
+<h2><span class="num">9</span>Permits and Feedback photos</h2>
+<p class="lead">These two screens control the photo galleries on the homepage. They work the same way.</p>
+<figure class="tall"><img src="screenshots/admin-guide/19-permits.jpg" alt="The Permits screen" loading="lazy"><figcaption>The Permits screen</figcaption></figure>
+<ol class="steps marked">
+<li>Press <span class="ui">+ Add photos</span> and choose JPG, PNG or WebP images (up to 5 MB each, 30 in all).</li>
+<li>Use <span class="ui">↑</span> and <span class="ui">↓</span> to change the order. Press <span class="ui">×</span> to remove a photo.</li>
+<li>Type a <b>Caption</b> for each photo (required for Permits) and a short <b>Description</b> for people using screen readers.</li>
+<li>Press <span class="ui">Save photos</span>. The homepage updates.</li>
+</ol>
+<figure><img src="screenshots/admin-guide/20-feedback.jpg" alt="The Feedback screen works the same way" loading="lazy"><figcaption>The Feedback screen works the same way</figcaption></figure>
+<div class="warn"><b>Privacy:</b> before uploading parent messages or permits, hide children's names and faces, phone numbers, and tax numbers.</div>
+
+<h2><span class="num">10</span>Backups</h2>
+<p class="lead">Every night at midnight (Philippine Time) the website saves a copy of all bookings, settings and uploaded photos. The newest 14 days are kept.</p>
+<figure><img src="screenshots/admin-guide/21-backups.jpg" alt="The Backups screen after &quot;Back up now&quot;" loading="lazy"><figcaption>The Backups screen after "Back up now"</figcaption></figure>
+<ol class="steps marked">
+<li>Press <span class="ui">Back up now</span> to make a backup straight away (for example, before a big change).</li>
+<li>Press <span class="ui">Download bookings</span> or <span class="ui">Download settings</span> to save a copy to your computer. Older days are listed below with their own download links.</li>
+</ol>
+<ul>
+<li><b>Not included:</b> payment receipts parents uploaded, and the server's secret settings.</li>
+<li><b>Keep a copy elsewhere:</b> backups live on the same server as the website. Once a week, download one and store it somewhere safe and private.</li>
+<li><b>Restoring:</b> restoring a backup replaces the live bookings, so it is done by the person who manages the server, not from the admin panel.</li>
+</ul>
+
+<h2><span class="num">11</span>Turning things off and deleting safely</h2>
+<p class="lead">To protect bookings, nothing can be deleted in one click.</p>
+<ol class="steps">
+<li><b>Turn it off first.</b> Untick <b>Accepting bookings</b> (teachers, programs, locations) or <b>Show on booking page</b> (QR codes), then press <span class="ui">Save</span>.</li>
+<li><b>Delete.</b> Open it again and press the red <span class="ui">Delete …</span> link at the bottom of the editor.</li>
+<li><b>Confirm three times.</b> Read each message and press <span class="ui">Continue</span>. On the last step, type the item's exact name.</li>
+</ol>
+<div class="note"><b>The website protects you.</b> It refuses to delete something still in use, for example a location that still has teachers, or a QR code still assigned to a branch. It tells you what to move or untick first.</div>
+<p><b>Pausing instead of deleting</b> is usually better: an unticked teacher, program or location keeps its details for later.</p>
+
+<h2><span class="num">12</span>Using the admin panel on a phone</h2>
+<p class="lead">Every screen fits a phone. Cards stack in one column and editors open full screen.</p>
+<figure class="pair phone"><img src="screenshots/admin-guide/22-phone-home.jpg" alt="Admin home screen on a phone" loading="lazy"><img src="screenshots/admin-guide/23-phone-location.jpg" alt="Location editor on a phone" loading="lazy"></figure>
+<p class="small" style="text-align:center">Left: home screen on a phone. Right: a location editor on a phone, with its three tabs across the top.</p>
+<ul>
+<li>Scroll down inside an editor to reach its <span class="ui">Save</span> button.</li>
+<li>For long edits such as weekly hours, a computer is easier.</li>
+</ul>
+
+<h2><span class="num">13</span>How bookings work (what parents see)</h2>
+<p class="lead">Knowing the booking rules helps you set up teachers and answer parents' questions.</p>
+<table>
+<tr><th>Rule</th><th>Online tutorial</th><th>Face to face</th></tr>
+<tr><td>Minimum sessions</td><td>5</td><td>20 (tutorials); classes follow their own settings</td></tr>
+<tr><td>How far ahead parents can book</td><td>Up to 4 months</td><td>Up to 2 months</td></tr>
+<tr><td>Learners per hour per teacher</td><td>1</td><td>2 for Academic and After School tutorials; 1 for SPED; class periods use their class size</td></tr>
+<tr><td>Mixing in the same hour</td><td colspan="2">Online and face-to-face never share an hour with the same teacher.</td></tr>
+<tr><td>Where the lesson happens</td><td>Google Meet (one link for every session; anyone with the link joins straight away)</td><td>At the chosen branch</td></tr>
+</table>
+<ol class="steps">
+<li>The parent chooses where they live, then online or face to face, a program and a teacher.</li>
+<li>They pick their dates and one time that is free on all of them. Times already taken, or busy in the teacher's Google Calendar, are never shown.</li>
+<li>They enter their details, see the total and the branch's GCash QR code, and can upload a receipt.</li>
+<li>Every session goes on the teacher's Google Calendar. The parent and teacher get emails; online lessons get a Google Meet invitation.</li>
+</ol>
+<div class="note"><b>If two parents choose the same slot at once,</b> the first one gets it. The other is told the teacher's slot is no longer available for that time and date, and is taken back to choose another.</div>
+
+<h2><span class="num">14</span>Troubleshooting and quick answers</h2>
+<table>
+<tr><th style="width:36%">Problem</th><th>What to check</th></tr>
+<tr><td>A teacher does not appear on the booking page</td><td>In Teachers: <b>Accepting bookings</b> ticked, a real email, <b>Calendar connected</b>, the right program and branch ticked, and weekly hours set for that program. In Locations: the branch is <b>Accepting bookings</b> and its areas include the parent's town.</td></tr>
+<tr><td>A parent's town shows "online only"</td><td>Add the town under the branch's <b>Face-to-face areas</b> tab.</td></tr>
+<tr><td>Families abroad cannot find teachers</td><td>Add <b>Outside the Philippines</b> under the branch's <b>Online areas</b> tab.</td></tr>
+<tr><td>No time slots are shown</td><td>The teacher's weekly hours may not match the program type, or their Google Calendar may be full on those dates.</td></tr>
+<tr><td>Parents don't see a QR code</td><td>The QR must have <b>Show on booking page</b> ticked, and be ticked on the branch's Details tab. For online lessons, also tick <b>Use for online tutorial bookings</b>.</td></tr>
+<tr><td>A branch or program is missing from the homepage</td><td>Check <b>Show on homepage</b> in its editor.</td></tr>
+<tr><td>"Too many requests" message</td><td>Many bookings were tried from one internet connection within an hour. Wait an hour, or try from mobile data.</td></tr>
+<tr><td>Sign-in is blocked</td><td>Too many wrong passwords. Wait 15 minutes and try again.</td></tr>
+<tr><td>Booking emails or Meet links stopped</td><td>Reconnect the <b>Admin Google account</b> on the home screen (section 4).</td></tr>
+<tr><td>A teacher's bookings stopped reaching their calendar</td><td>Send them the <b>Connect Google Calendar</b> link again (section 5.4).</td></tr>
+<tr><td>A change doesn't show on the website</td><td>Make sure you pressed <b>Save</b>, then refresh the website page.</td></tr>
+</table>
+<p class="small">The current website version and its last update date are shown on the public <b>About</b> page (kieantutorial.com/about).</p>
+
+</body></html>
