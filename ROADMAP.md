@@ -1,8 +1,8 @@
 # KieAn Tutorial Center Website Roadmap
 
-*As of Nov 27, 2026.*
+*As of Dec 14, 2026.*
 
-kieantutorial.com already takes real bookings for 7 branches and online tutoring; five phases are done, go-live setup is now, then operations and growth, and four later phases take it from one center to many.
+kieantutorial.com is live at version 1.0, taking real bookings for 7 branches and online tutoring; six phases are done, day-to-day operations and growth come next, and four later phases take it from one center to many.
 
 ## At a glance
 
@@ -13,8 +13,8 @@ kieantutorial.com already takes real bookings for 7 branches and online tutoring
 | 3 | Trust: security, privacy and compliance | Done, Nov 2026 |
 | 4 | Payments and the parent experience | Done, Nov 2026 |
 | 5 | Reach, accessibility and safety | Done, Nov 2026 |
-| 6 | Go-live: the owner's setup | Now |
-| 7 | Day-to-day operations | Next (proposed) |
+| 6 | Go-live and version 1.0 | Done, Dec 2026 |
+| 7 | Day-to-day operations | In progress |
 | 8 | Growth | Later (ideas to validate) |
 | 9 | Scale: a platform that stays up as bookings grow | Future |
 | 10 | Multi-branch operations | Future |
@@ -76,16 +76,25 @@ Families anywhere in the Philippines or abroad now find the right branch or onli
 - **Accessibility (v0.1.16):** readable orange text and no tiny labels on the homepage, every booking step and admin.
 - **Automatic backups (v0.1.17):** bookings, settings and photos saved every midnight Philippine time and kept 14 days; an admin Backups screen shows the latest backup, backs up now and downloads it.
 
-## Phase 6 · Go-live: the owner's setup (now)
+## Phase 6 · Go-live and version 1.0 (done, Dec 2026)
 
-The features are built; the center's own setup steps (real QR codes, teacher accounts, credentials and server settings) make the live site match the real center. The checklist is kept privately by the owner.
+Testing with real parents and staff shaped the last fixes, and version 1.0 was released on Dec 10, 2026. The center's own setup steps (real QR codes, teacher accounts, credentials and server settings) are kept privately by the owner.
 
-## Phase 7 · Next: day-to-day operations (proposed, not built)
+- **Open Meet links (v0.1.18):** online lessons get a Google Meet link that anyone with the link joins straight away, with no one waiting to be admitted.
+- **Fair limits and Android sign-in (v0.1.19):** admin sign-in no longer shares the booking allowance, limits fit families on shared mobile networks, and the username box no longer auto-capitalises on phones.
+- **Two learners an hour face to face (v0.1.20):** Academic and After School tutorials share an hour up to 2 learners; online lessons and SPED stay one-to-one, and online and face-to-face never share an hour.
+- **Booking window (v1.0.0):** online lessons up to 4 months ahead, face-to-face up to 2 months ahead.
+- **Slot already taken (v1.0.0):** a parent who loses a slot to another parent sees the teacher, time and dates that are gone, and returns to dates and times with fresh availability; a repeated submission while the first is confirming gets a calm wait message.
+- **Faster face-to-face booking (v1.0.0):** a 20-session booking writes its calendar entries 5 at a time.
+- **Homepage switch (v1.0.0):** each location can be hidden from the homepage while still taking bookings.
+- **Admin handbook (v1.0.0):** a step-by-step staff guide, as a PDF and a web page.
+
+## Phase 7 · Next: day-to-day operations (started)
 
 The next phase moves daily booking work out of scripts and inboxes into the admin panel.
 
-- **Bookings screen in admin:** list and search bookings, mark them paid after checking the receipt, and cancel or reschedule (replacing the reconcile script).
-- **Reminder email:** sent to the parent the day before a session.
+- **Bookings screen in admin (done, v1.1.0):** list and search bookings, delete or reschedule them, and clear one teacher’s or everyone’s upcoming bookings.
+- **Payment checks:** mark bookings paid after checking the receipt, and open the uploaded files.
 - **Cleanup:** expire unpaid holds and delete old uploads and records on a set schedule that matches the privacy policy.
 - **Staying signed in:** admin sessions that survive a server restart.
 
@@ -93,11 +102,8 @@ The next phase moves daily booking work out of scripts and inboxes into the admi
 
 These ideas grow the site into a fuller school system; each should be checked with parents and staff before it is built.
 
-- **Parent accounts:** see bookings, rebook, and upload a receipt later.
 - **Online payment:** a payment gateway that marks bookings paid automatically.
-- **Learner records:** attendance and progress reports.
-- **Staff roles:** separate access for the owner and branch staff.
-- **Enrollment:** group class enrollment, waitlists and monthly renewals.
+- **Parent accounts:** see bookings, rebook, and upload a receipt later.
 - **Dashboard:** bookings per branch over time.
 
 ## Phase 9 · Scale: a platform that stays up as bookings grow (future)
@@ -111,7 +117,6 @@ When most families book online, the site needs copies off the server, early warn
 - **Staging site:** a test copy where every change is checked before it goes live.
 - **Background jobs:** emails and calendar updates sent from a queue with retries, so a slow Google reply never holds up a booking.
 - **Bigger database:** move from SQLite to PostgreSQL once one server is not enough, so the site can run on several.
-- **Faster images:** photos served from Cloudflare's network in the right size for each screen.
 
 ## Phase 10 · Multi-branch operations (future)
 
@@ -135,7 +140,6 @@ The site becomes where parents follow their child's learning, not only where the
 - **Progress and homework:** teachers post session notes and homework; parents see progress across a term.
 - **Messages:** parent–teacher messages inside the site, kept with the booking instead of in Messenger.
 - **SMS reminders:** for parents who rarely check email.
-- **Filipino option:** the parent pages in Filipino as well as English.
 
 ## Phase 12 · Open platform for other centers (future)
 
@@ -148,12 +152,25 @@ The code is already open source, so other tutoring centers could run their own c
 - **Guides and support:** documentation for centers that host it themselves.
 - **KieAn's brand stays its own:** every copy replaces the name, logo, photos and policy text, as [NOTICE.md](NOTICE.md) already requires.
 
+## Future: needs approval first (student records)
+
+These collect learners' records, so each needs the owner's approval and a privacy review before it is built.
+
+- **Learner records:** attendance and progress reports.
+- **Enrollment:** group class enrollment, waitlists and monthly renewals.
+- **Staff roles:** separate access for the owner and branch staff.
+
 ## Release history
 
-Two pre-releases and seventeen versions shipped between Oct 8 and Nov 27, 2026.
+Two pre-releases, twenty 0.1 versions and versions 1.0 and 1.1 shipped between Oct 8 and Dec 14, 2026.
 
 | Date | Version | What shipped |
 | --- | --- | --- |
+| Dec 14, 2026 | v1.1.0 | Admin Bookings screen: see every booking, adjust schedules, delete one, or clear one teacher’s or all upcoming bookings |
+| Dec 10, 2026 | v1.0.0 | Version 1.0: booking window, homepage switch per location, clear slot-taken message, faster face-to-face booking, admin handbook |
+| Nov 28, 2026 | v0.1.20 | Face-to-face tutorials take 2 learners an hour |
+| Nov 28, 2026 | v0.1.19 | Sign-in separate from booking limits; Android-friendly username |
+| Nov 28, 2026 | v0.1.18 | Open Google Meet links anyone can join |
 | Nov 27, 2026 | v0.1.17 | Automatic midnight backups; admin Backups screen |
 | Nov 27, 2026 | v0.1.16 | Readable orange text and labels on the homepage, booking and admin |
 | Nov 27, 2026 | v0.1.15 | Families abroad; child-safety and international terms; stress tests |

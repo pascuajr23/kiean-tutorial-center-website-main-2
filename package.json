@@ -1,6 +1,6 @@
 {
   "name": "kiean-tutorial-booking",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Website and teacher booking system for a tutoring center: Google Calendar availability, Meet invitations, Gmail confirmations, GCash QR payments and an admin panel. Zero dependencies.",
   "license": "MIT",
   "author": "Lyndon Pascua Jr",
