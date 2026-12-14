@@ -1,4 +1,4 @@
-import {PROGRAMS,AREAS,PROVINCES,PERIOD_TYPES,CARE_TYPES,PORTFOLIO_TEACHERS,setPrograms,scheduleSummary,slug} from './shared.mjs';
+import {PROGRAMS,AREAS,PROVINCES,PERIOD_TYPES,CARE_TYPES,PORTFOLIO_TEACHERS,setPrograms,scheduleSummary,slug,dateLabel,slotLabel,totalLabel} from './shared.mjs';
 
 const $=selector=>document.querySelector(selector);
 const list=$('#teacher-list'),form=$('#roster-form'),message=$('#admin-message');
@@ -180,7 +180,7 @@ function showCenter(center){
 }
 async function load(){
   setMessage('Loading teacher roster…');
-  try{const data=await request('/api/admin/teachers');showCenter(data.center);if(data.programs)setPrograms(data.programs);galleries=data.galleries||null;paymentQrs=data.paymentQrs||[];renderQrs();if(GALLERY[view])openGalleryEditor(view);renderPrograms();setLocations(data.branches);renderLocations();teachers=data.teachers;savedIds=new Set(teachers.map(teacher=>teacher.id));render();message.hidden=true;}
+  try{const data=await request('/api/admin/teachers');showCenter(data.center);if(data.programs)setPrograms(data.programs);galleries=data.galleries||null;paymentQrs=data.paymentQrs||[];renderQrs();if(GALLERY[view])openGalleryEditor(view);renderPrograms();setLocations(data.branches);renderLocations();teachers=data.teachers;savedIds=new Set(teachers.map(teacher=>teacher.id));render();message.hidden=true;if(view==='bookings'){fillBookingTeachers();renderBookings();}}
   catch(error){setMessage(error.message==='fetch failed'?'Could not reach the booking server.':error.message,'error');form.hidden=true;}
 }
 async function refreshConnections(){
@@ -490,7 +490,7 @@ window.addEventListener('beforeunload',event=>{if(galleryDirty)event.preventDefa
 // Home shows big choices; #teachers, #programs and #locations are separate screens.
 let view='';
 function route(){
-  const next=['teachers','programs','locations','payments','permits','feedback','backups'].includes(location.hash.slice(1))?location.hash.slice(1):'';
+  const next=['teachers','bookings','programs','locations','payments','permits','feedback','backups'].includes(location.hash.slice(1))?location.hash.slice(1):'';
   if(galleryDirty&&galleryKind&&next!==galleryKind){if(!confirm('Discard unsaved photo changes?')){location.hash=galleryKind;return;}galleryDirty=false;}
   if(view==='teachers'&&next!=='teachers'&&editing!==null){
     if(dirty&&!confirm('Discard unsaved changes to this teacher?')){location.hash='teachers';return;}
@@ -498,9 +498,10 @@ function route(){
   }
   view=next;
   const screen=GALLERY[next]?'gallery':next||'home';
-  for(const id of ['home','teachers','programs','locations','payments','gallery','backups'])$(`#view-${id}`).hidden=id!==screen;
+  for(const id of ['home','teachers','bookings','programs','locations','payments','gallery','backups'])$(`#view-${id}`).hidden=id!==screen;
   galleryKind=null;if(GALLERY[next])openGalleryEditor(next);
   if(next==='backups')loadBackups();
+  if(next==='bookings')loadBookings();
   if(message.dataset.kind!=='error')message.hidden=true;
   window.scrollTo(0,0);
 }
@@ -530,6 +531,97 @@ $('#backup-now').addEventListener('click',async event=>{
   catch(error){setMessage(error.message,'error');}
   finally{button.disabled=false;button.textContent='Back up now';}
 });
+// ---- Bookings: every booking with its details; staff can move sessions, delete one, or clear many ----
+let bookings=[];
+const teacherPick=$('#booking-teacher'),statusPick=$('#booking-status'),searchBox=$('#booking-search');
+const upcoming=b=>b.sessions.filter(s=>Date.parse(s.start)>Date.now());
+const bookingState=b=>b.status==='confirmed'?(upcoming(b).length?'upcoming':'completed'):b.status==='pending'?'review':b.status;
+const STATE_TAGS={upcoming:['Upcoming','on'],completed:['Completed','off'],review:['Needs review','warn'],cancelled:['Deleted','off'],failed:['Not confirmed','off']};
+const sessionText=(b,s)=>`${dateLabel(s.date)} · ${slotLabel(s.time||b.time,b.lessonMinutes)}`;
+async function loadBookings(){
+  try{bookings=(await request('/api/admin/bookings')).bookings;fillBookingTeachers();renderBookings();}catch(error){setMessage(error.message,'error');}
+}
+function fillBookingTeachers(){
+  // Teachers deleted since a booking was made still appear, under the name saved with the booking.
+  const names=new Map([...bookings.map(b=>[b.teacherId,b.teacherName]),...teachers.filter(t=>savedIds.has(t.id)).map(t=>[t.id,t.name])]),keep=teacherPick.value;
+  teacherPick.replaceChildren(...[['','All teachers'],...[...names].sort((a,b)=>a[1].localeCompare(b[1]))].map(([value,name])=>{const o=node('option','',name);o.value=value;return o;}));
+  teacherPick.value=names.has(keep)?keep:'';
+}
+function renderBookings(){
+  const open=new Set([...document.querySelectorAll('#booking-list details[open]')].map(d=>d.dataset.id));
+  const words=searchBox.value.trim().toLowerCase(),teacher=teacherPick.value,state=statusPick.value;
+  const shown=bookings.filter(b=>(!teacher||b.teacherId===teacher)&&(!state||bookingState(b)===state)&&(!words||[b.reference,b.studentName,b.parentName,b.email,b.phone,b.programName,b.teacherName].join(' ').toLowerCase().includes(words)));
+  $('#booking-count').textContent=`${shown.length} of ${bookings.length} booking${bookings.length===1?'':'s'}`;
+  $('#booking-list').replaceChildren(...(shown.length?shown.map(b=>bookingRow(b,open.has(b.id))):[node('p','teacher-group-empty','No bookings here.')]));
+  // The typed-name confirmation needs a teacher still on the roster; a deleted teacher has nothing upcoming to clear.
+  const known=teachers.find(t=>t.id===teacher&&savedIds.has(t.id));
+  $('#clear-title').textContent=teacher?`Clear all bookings of ${known?.name||'this teacher'}`:'Clear all bookings of all teachers';
+  $('#clear-bookings').disabled=Boolean(teacher)&&!known;
+}
+function bookingRow(b,open){
+  const row=node('details','booking-row'),summary=node('summary'),state=bookingState(b),[label,kind]=STATE_TAGS[state]||[b.status,'off'];row.dataset.id=b.id;row.open=open;
+  const next=upcoming(b)[0]||b.sessions.at(-1),tag=node('span','summary-tag',label),who=node('span','booking-who');tag.dataset.kind=kind;
+  who.append(node('strong','',`${b.studentName} · ${b.programName}`),node('span','',`${b.teacherName} · ${upcoming(b).length?'next':'last'} ${sessionText(b,next)}`));
+  summary.append(who,node('span','booking-reference',b.reference),tag);
+  const body=node('div','booking-body'),details=node('dl','booking-details');
+  for(const [name,value] of [['Parent / guardian',b.parentName],['Email',b.email],['Contact',b.phone],['Learner',`${b.studentName} (${b.grade})`],['Teacher',b.teacherName],['Where',b.branch==='online'?'Online · Google Meet':b.branchName||b.branch],['Parent’s area',b.area],['Total',`${totalLabel(b.total)} · ${b.sessions.length} sessions`],['Payment',b.paid?'Receipt uploaded (check it)':'Not yet paid'],['Kiddie Care',b.priceNote],['Learning request',b.notes],['Attachments',(b.attachments||[]).map(f=>f.name).join(', ')],['Meet link',b.meetLink],['Booked on',phTime(b.createdAt)]]){
+    if(!value)continue;const item=node('div');item.append(node('dt','',name),node('dd','',value));details.append(item);
+  }
+  const sessions=node('ol','booking-sessions');sessions.append(...b.sessions.map(s=>node('li',Date.parse(s.start)>Date.now()?'':'booking-past',sessionText(b,s))));
+  body.append(details,node('h3','selection-title','Sessions · Philippine Time'),sessions);
+  if(['upcoming','completed','review'].includes(state)){
+    const actions=node('div','booking-actions'),notify=node('input');notify.type='checkbox';notify.checked=state==='upcoming';
+    const notifyLabel=node('label','availability-switch');notifyLabel.append(notify,node('span','','Email the parent and teacher when deleting'));
+    const remove=node('button','button button-danger','Delete booking');remove.type='button';remove.addEventListener('click',()=>deleteBooking(b,notify.checked,remove));
+    actions.append(notifyLabel,remove);
+    if(state==='upcoming'){const move=node('button','button button-secondary','Adjust schedule');move.type='button';move.addEventListener('click',()=>openSchedule(b));actions.append(move);}
+    body.append(actions);
+  }
+  row.append(summary,body);return row;
+}
+const bookingChange=body=>request('/api/admin/bookings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+function report(text,result){
+  const problems=[...(result.failed||[]).map(f=>`${f.reference}: ${f.error}`),...result.warnings];
+  setMessage([text,...problems].join(' '),problems.length?'error':'success');window.scrollTo({top:0,behavior:'smooth'});
+}
+async function deleteBooking(b,notify,button){
+  if(!confirm(`Delete booking ${b.reference} for ${b.studentName}? Sessions not yet started are removed from Google Calendar and the times open up again.`))return;
+  button.disabled=true;setMessage('Deleting booking…');
+  try{report(`Booking ${b.reference} deleted.`,await bookingChange({action:'cancel',id:b.id,notify}));}
+  catch(error){setMessage(error.message,'error');window.scrollTo({top:0,behavior:'smooth'});}
+  await loadBookings();
+}
+$('#clear-bookings').addEventListener('click',async event=>{
+  const button=event.currentTarget,id=teacherPick.value,name=id?teachers.find(t=>t.id===id)?.name:'all teachers';if(!name)return;
+  const typed=await confirmDelete('booking',name,'',{title:`Clear all bookings of ${name}?`,warning:`Every booking of ${name} with sessions still to come will be deleted and removed from Google Calendar. Online parents also get Google’s cancellation notice.`,done:'Clear bookings'});
+  if(!typed)return;
+  button.disabled=true;setMessage('Clearing bookings… this can take a few minutes. Keep this page open.');
+  try{const result=await bookingChange({action:'clear',teacher:id||null,confirm:typed,notify:$('#clear-notify').checked});report(`${result.cancelled} booking${result.cancelled===1?'':'s'} cleared.`,result);}
+  catch(error){setMessage(`${error.message} Refresh the list to see what was cleared.`,'error');}
+  button.disabled=false;await loadBookings();
+});
+const scheduleEditor=$('#schedule-editor'),scheduleForm=$('#schedule-form');
+let moving=null;
+function openSchedule(b){
+  moving=b;const future=upcoming(b);
+  $('#schedule-title').textContent=`Adjust ${b.reference}`;$('#schedule-status').textContent='';
+  scheduleForm.elements.time.value=future[0].time||b.time;scheduleForm.elements.notify.checked=true;
+  $('#schedule-dates').replaceChildren(...future.map((s,i)=>{const label=node('label','admin-field'),input=node('input');input.type='date';input.required=true;input.value=s.date;input.name='date';label.append(node('span','',`Session ${b.sessions.length-future.length+i+1}`),input);return label;}));
+  scheduleEditor.showModal();scheduleForm.elements.time.focus();
+}
+scheduleEditor.querySelector('.popup-close').addEventListener('click',()=>scheduleEditor.close());
+scheduleForm.addEventListener('submit',async event=>{
+  event.preventDefault();const button=scheduleForm.querySelector('[type=submit]'),status=$('#schedule-status');
+  button.disabled=true;status.textContent='Updating the calendar…';
+  try{
+    const result=await bookingChange({action:'reschedule',id:moving.id,time:scheduleForm.elements.time.value,dates:[...scheduleForm.querySelectorAll('input[name=date]')].map(i=>i.value),notify:scheduleForm.elements.notify.checked});
+    scheduleEditor.close();report(`Schedule of ${moving.reference} updated.`,result);await loadBookings();
+  }catch(error){status.textContent=error.message;}
+  button.disabled=false;
+});
+for(const pick of [teacherPick,statusPick])pick.addEventListener('change',renderBookings);
+searchBox.addEventListener('input',renderBookings);
+$('#refresh-bookings').addEventListener('click',loadBookings);
 window.addEventListener('hashchange',route);route();
 
 // ---- Programs: homepage cards, bookable programs and their prices (Kiddie Care has its own rate table) ----
@@ -644,15 +736,15 @@ $('#add-portfolio').addEventListener('click',async()=>{
 
 // Deleting takes three deliberate steps: confirm, confirm again, then type the exact name. Resolves to the typed name or null.
 // The server repeats the checks: the item must already be disabled, and the typed name must match.
-function confirmDelete(kind,name,warning){
+function confirmDelete(kind,name,warning,custom={}){
   const dialog=$('#delete-dialog'),deleteForm=$('#delete-form'),next=$('#delete-next'),input=$('#delete-name'),cancel=$('#delete-cancel');
   let step=1;
   return new Promise(resolve=>{
     const show=()=>{
       $('#delete-step').textContent=`Step ${step} of 3`;$('#delete-name-field').hidden=step<3;input.value='';next.disabled=step===3;
-      if(step===1){$('#delete-title').textContent=`Delete ${name}?`;$('#delete-text').textContent=`This ${kind} is disabled. Deleting removes it permanently. ${warning}`;next.textContent='Continue';}
-      if(step===2){$('#delete-title').textContent='Are you sure?';$('#delete-text').textContent=`This cannot be undone. ${name} will be gone for good.`;next.textContent='Yes, I am sure';}
-      if(step===3){$('#delete-title').textContent='Type the name to delete';$('#delete-text').textContent='Last step. This guards against deleting the wrong item.';$('#delete-name-label').textContent=`Type “${name}” exactly`;next.textContent=`Delete ${kind}`;input.focus();}
+      if(step===1){$('#delete-title').textContent=custom.title||`Delete ${name}?`;$('#delete-text').textContent=custom.warning||`This ${kind} is disabled. Deleting removes it permanently. ${warning}`;next.textContent='Continue';}
+      if(step===2){$('#delete-title').textContent='Are you sure?';$('#delete-text').textContent=custom.warning?'This cannot be undone.':`This cannot be undone. ${name} will be gone for good.`;next.textContent='Yes, I am sure';}
+      if(step===3){$('#delete-title').textContent='Type the name to delete';$('#delete-text').textContent='Last step. This guards against deleting the wrong item.';$('#delete-name-label').textContent=`Type “${name}” exactly`;next.textContent=custom.done||`Delete ${kind}`;input.focus();}
     };
     const onInput=()=>{next.disabled=input.value!==name;};
     const finish=result=>{deleteForm.removeEventListener('submit',onSubmit);input.removeEventListener('input',onInput);cancel.removeEventListener('click',onCancel);dialog.removeEventListener('cancel',onCancel);dialog.close();resolve(result);};

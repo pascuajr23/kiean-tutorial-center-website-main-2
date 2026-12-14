@@ -21,14 +21,14 @@
   <img src="docs/screenshots/mobile.webp" alt="The KieAn homepage on a phone" width="22%">
 </p>
 
-KieAn Tutorial Center has served families in Cavite and Laguna, Philippines since 2020, across seven branches and online. This project replaced Facebook-message scheduling with a site that books real sessions, checks real calendars and takes payment details, run entirely by the center's staff from an admin panel.
+KieAn Tutorial Center has served families in Cavite and Laguna, Philippines since 2020, across seven branches and online. This project replaced Facebook-message scheduling with a site that books real sessions, checks real calendars and takes payment details, run entirely by the center's staff from an admin panel. Version 1.0 went live in December 2026.
 
 It is built with **no npm dependencies**: one Node.js server, the built-in SQLite database, and plain HTML, CSS and JavaScript in the browser.
 
 ## For parents
 
-- **Book a whole routine at once.** Choose a teacher, pick every date (a Mon–Fri button fills a week), and one time that works on all of them: 5+ online sessions or 20+ face-to-face.
-- **Only times that are really free.** Open slots come live from the teacher's Google Calendar, intersected across every chosen date.
+- **Book a whole routine at once.** Choose a teacher, pick every date (a Mon–Fri button fills a week), and one time that works on all of them: 5+ online sessions up to 4 months ahead, or 20+ face-to-face sessions up to 2 months ahead.
+- **Only times that are really free.** Open slots come live from the teacher's Google Calendar, intersected across every chosen date. If another parent takes the same teacher, time and date first, the page says exactly which dates are gone and goes back to dates and times with fresh availability.
 - **The right branch for where you live.** "Where do you live?" (every province, city and municipality in the Philippines, or *Use my location*) shows only the branches a family can visit in person and the online teachers serving that area. Areas without a nearby branch are offered online lessons.
 - **Every program, priced up front.** Tutorials, SPED, playgroup, monthly nursery enrollment and Kiddie Care day, night or walk-in stays, with the total shown before you confirm.
 - **Pay right there.** The last step shows the GCash QR codes for the chosen branch, with a *Save QR image* link for paying from the same phone, plus an optional receipt upload.
@@ -44,6 +44,7 @@ It is built with **no npm dependencies**: one Node.js server, the built-in SQLit
 
 - **No new app to learn.** Each teacher connects their own Google account once. Bookings appear as private events on their own calendar, and their existing events block those times.
 - **A clear email for every booking:** schedule, learner, parent contact, learning request, attached homework, and whether it is paid.
+- **Two learners an hour face to face.** Academic and After School tutorials share an hour up to 2 learners (2 learners : 1 teacher). Online lessons and SPED stay one-to-one, and online and face-to-face never share an hour.
 - **Online lessons handled:** one Google Calendar invitation with an open Meet link: anyone with the link joins straight away, with no one waiting to be admitted.
 
 ## For the center
@@ -54,9 +55,11 @@ An admin panel at `/admin` runs the whole site, with no code edits:
 | --- | --- |
 | **Teachers** | Schedules by day in Philippine Time, programs, branches, blackout dates, class sizes, Google connection |
 | **Programs** | Homepage cards, prices, session rules, the Kiddie Care rate table, homepage order |
-| **Locations** | Addresses, photos, programs offered, homepage order, and two geo-fences built from any Philippine province or city: the towns that can book each branch face to face, and the wider area its online teachers serve |
+| **Locations** | Addresses, photos, programs offered, homepage order, a *Show on homepage* switch, and two geo-fences built from any Philippine province or city: the towns that can book each branch face to face, and the wider area its online teachers serve |
+| **Bookings** | Every booking with its full details; search and filter by teacher; move sessions to new dates and times, delete one booking, or clear all upcoming bookings of one teacher or everyone |
 | **Payment QR** | GCash QR codes uploaded once, assigned to any number of branches, one shown on the How to Pay page |
 | **Permits & Feedback** | The homepage photo galleries |
+| **Backups** | The latest automatic backup (every midnight, Philippine time, 14 days kept), *Back up now*, and downloads of each day's bookings and settings |
 
 - **Nothing is deleted by accident.** Items are turned off first; deleting takes three confirmations and typing the exact name, and the server refuses anything still in use.
 - **Double bookings are impossible.** Slots are reserved in a database transaction, then re-checked against Google before confirming. If Google fails halfway, created events are removed or the slots stay held for review.
@@ -91,7 +94,7 @@ flowchart LR
 
 ## Documentation
 
-- **[Admin Dashboard Handbook](docs/admin-handbook.pdf)** ([HTML version](docs/admin-handbook.html)): step-by-step staff guide to managing teachers, programs, locations, payments, homepage photos and backups.
+- **[Admin Dashboard Handbook](docs/admin-handbook.pdf)** ([HTML version](docs/admin-handbook.html)): the version 1.0 staff guidebook: numbered, illustrated steps for signing in, teachers and Google Calendar, programs, locations and their areas, payment QR codes, homepage photos, backups, safe deletes and troubleshooting.
 - **[ROADMAP.md](ROADMAP.md):** what has shipped, what is next, and the phases for growing to many branches and centers.
 - **[DEPLOY.md](DEPLOY.md):** from an empty server to a live site, with Google Cloud setup, Docker, Caddy, Cloudflare, backups and troubleshooting.
 - **[SECURITY.md](SECURITY.md):** how to report a vulnerability privately.

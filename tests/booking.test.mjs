@@ -83,7 +83,7 @@ test('ICS exports every session with stable identifiers and UTC times',async t=>
 test('Google adapter rejects per-calendar errors and uses valid deterministic ids',async t=>{
   const store=new BookingStore(':memory:',{tokenEncryptionKey:Buffer.alloc(32,4).toString('base64')});t.after(()=>store.close());store.saveGoogleToken('teacher-1','teacher@example.test','refresh-token');
   const calendar=new GoogleCalendar({store,oauth:{async refresh(){return {accessToken:'token',expiresIn:3600};}},fetcher:async()=>new Response(JSON.stringify({calendars:{primary:{errors:[{reason:'notFound'}]}}}),{status:200})});
-  await assert.rejects(calendar.busy('teacher-1','2030-06-01','2030-06-30'),/could not be verified/);assert.match(calendar.eventId({id:'123'},'2030-06-03'),/^[0-9a-v]{5,1024}$/);
+  await assert.rejects(calendar.busy('teacher-1','2030-06-01','2030-06-30'),/could not be verified/);assert.match(calendar.eventId({id:'123'},{date:'2030-06-03'}),/^[0-9a-v]{5,1024}$/);
 });
 test('Google free/busy splits ranges longer than 45 days',async t=>{
   const store=new BookingStore(':memory:',{tokenEncryptionKey:Buffer.alloc(32,6).toString('base64')});t.after(()=>store.close());store.saveGoogleToken('teacher-1','teacher@example.test','refresh-token');
@@ -938,4 +938,55 @@ test('a failed calendar write in a batch removes every session, including writes
   const {service,calendar,store}=harness(t,{failAt:7});
   await assert.rejects(service.book({...payload(),program:'academic',branch:'pila',area:'laguna-pila',dates:days},NOW),e=>e instanceof BookingError&&/No sessions were confirmed/.test(e.message));
   assert.equal(calendar.creates,10,'the failing batch settles; no later batch starts');assert.equal(calendar.events.size,0,'nothing is left on the calendar');
+});
+const activeHolds=store=>store.busy('teacher-1','2030-06-01','2030-09-01').map(s=>s.start).sort();
+test('admin delete removes only the sessions not yet started and frees the times',async t=>{
+  const {service,store,calendar}=harness(t);const {id}=await service.book(payload(),NOW);
+  await service.cancel(id,{},new Date('2030-06-04T12:00:00Z'));
+  assert.deepEqual([...calendar.events.keys()],['2030-06-03','2030-06-04']);assert.equal(calendar.invites,0);
+  assert.equal(activeHolds(store).length,0);assert.equal(service.list()[0].status,'cancelled');
+  await assert.rejects(service.cancel(id,{},NOW),/no longer active/);
+});
+test('admin delete keeps the booking and its times when Google Calendar fails',async t=>{
+  const options={},{service,store}=harness(t,options);const {id}=await service.book(payload(),NOW);options.deleteError=true;
+  await assert.rejects(service.cancel(id,{},NOW),e=>e.status===503);assert.equal(activeHolds(store).length,5);assert.equal(service.list()[0].status,'confirmed');
+});
+test('admin reschedule moves sessions, keeps the old schedule on any problem, and never double-books',async t=>{
+  const options={},{service,store,calendar}=harness(t,options);const {id}=await service.book(payload(),NOW);
+  await service.book({...payload(),requestId:randomUUID(),time:'11:00'},NOW);
+  calendar.updateInvite=async b=>{calendar.moved=b;};
+  const before=activeHolds(store),dates=payload().dates;
+  await assert.rejects(service.reschedule(id,{dates,time:'11:00'},NOW),e=>e.status===409);
+  await assert.rejects(service.reschedule(id,{dates:dates.slice(1),time:'14:00'},NOW),/5 session dates/);
+  await assert.rejects(service.reschedule(id,{dates,time:'10:00'},NOW),/Nothing changed/);
+  options.busy=[{start:'2030-06-03T06:00:00Z',end:'2030-06-03T07:00:00Z'}];
+  await assert.rejects(service.reschedule(id,{dates,time:'14:00'},NOW),/Calendar is busy/);
+  assert.deepEqual(activeHolds(store),before);
+  // The booking's own events are in Google's busy times and must not count against it.
+  options.busy=[{start:'2030-06-03T02:00:00Z',end:'2030-06-03T03:00:00Z'}];
+  const create=calendar.create;calendar.create=async()=>{throw new Error('Write failed');};
+  await assert.rejects(service.reschedule(id,{dates,time:'14:00'},NOW),/old schedule is kept/);
+  assert.deepEqual(activeHolds(store),before);calendar.create=create;
+  const sent=[];calendar.updateInvite=async b=>{sent.push(b.time);if(sent.length===1)throw new Error('Timeout');};
+  await assert.rejects(service.reschedule(id,{dates,time:'14:00'},NOW),/old schedule is kept/);
+  assert.deepEqual(sent,['14:00','10:00']);assert.deepEqual(activeHolds(store),before);calendar.updateInvite=async b=>{calendar.moved=b;};
+  const removed=calendar.removes;await service.reschedule(id,{dates:['2030-06-10',...dates.slice(1)],time:'14:00'},NOW);
+  const moved=service.list().find(b=>b.id===id);
+  assert.equal(moved.time,'14:00');assert.equal(moved.sessions.at(-1).start,'2030-06-10T06:00:00.000Z');assert.equal(calendar.removes-removed,5);
+  assert.equal(activeHolds(store).length,10);assert(activeHolds(store).includes('2030-06-10T06:00:00.000Z'));assert.equal(calendar.moved.time,'14:00');
+});
+test('admin clears one teacher or everyone, and the admin API needs a session, the site origin and the typed name',async t=>{
+  const {service,store}=harness(t);await service.book(payload(),NOW);await service.book({...payload(),requestId:randomUUID(),time:'11:00'},NOW);
+  assert.equal((await service.clear('someone-else',{},NOW)).cancelled,0);
+  const app=createApp({config:{...config,mode:'live'},service,store,adminCredentials:{username:'center-admin',password:'private-password'}});await new Promise(r=>app.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>app.close(r)));
+  const url=`http://127.0.0.1:${app.address().port}/api/admin/bookings`,auth={authorization:'Basic '+Buffer.from('center-admin:private-password').toString('base64')};
+  const post=(body,origin=config.publicOrigin)=>fetch(url,{method:'POST',headers:{...auth,origin,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  assert.equal((await fetch(url)).status,401);
+  assert.equal((await post({action:'clear',teacher:null,confirm:'all teachers'},'https://attacker.example')).status,403);
+  assert.equal((await post({action:'clear',teacher:null,confirm:'yes'})).status,409);
+  assert.equal((await post({action:'clear',teacher:'not-a-teacher',confirm:'all teachers'})).status,409);
+  assert.equal((await (await fetch(url,{headers:auth})).json()).bookings.length,2);
+  // The API runs on the real clock, so these 2030 sessions are all still to come.
+  assert.equal((await (await post({action:'clear',teacher:'teacher-1',confirm:'Test Teacher'})).json()).cancelled,2);
+  assert.equal(activeHolds(store).length,0);
 });

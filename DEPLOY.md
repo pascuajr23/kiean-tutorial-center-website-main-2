@@ -225,10 +225,11 @@ Open `https://example.com/admin`:
 | --- | --- |
 | **Teachers** | Names, programs, branches, weekly hours, blackout dates. Turn on *Accepting bookings* when ready. |
 | **Programs** | Homepage cards, prices, session rules, Kiddie Care rate table, homepage order |
-| **Locations** | Branch name, address, photos, programs offered and payment QR codes (Details tab); the towns that can book it in person (Face-to-face areas tab) and the wider area its online teachers serve (Online areas tab), each built by picking any Philippine province and adding one city or the whole province; and the ↑ ↓ order used on the homepage and booking page |
+| **Locations** | Branch name, address, photos, programs offered, payment QR codes and the *Accepting bookings* and *Show on homepage* switches (Details tab); the towns that can book it in person (Face-to-face areas tab) and the wider area its online teachers serve (Online areas tab), each built by picking any Philippine province and adding one city or the whole province; and the ↑ ↓ order used on the homepage and booking page |
 | **Families abroad** | Open each location whose online teachers should teach overseas families, go to **Online areas**, choose **Outside the Philippines** and press **Add**. New installs include it for every branch; sites set up before v0.1.15 need this once. |
 | **Payment QR** | Upload each GCash QR (image, account name, number). Mark which ones online parents see, and one default for the How to Pay page. Assign them to locations in Locations. |
 | **Permits / Feedback** | Homepage photo galleries |
+| **Backups** | Check that a backup appears after the first midnight, or press **Back up now** once. Download a copy for safekeeping off the server. |
 
 Items are never deleted in one click: turn one off, save, and only then can it be deleted, with three confirmations.
 
@@ -272,6 +273,8 @@ docker compose stop kiean && sudo tar czf kiean-$(date +%F).tgz config data kiea
 ```
 
 Without the encryption key in `kiean.env`, stored Google connections cannot be read.
+
+**Managing bookings.** In `/admin`, **Bookings** lists every booking. **Adjust schedule** moves the sessions not yet started to new dates and one new time; **Delete booking** and **Clear bookings** remove the upcoming calendar entries and free the times. Deleted bookings stay in the records under *Deleted*.
 
 **Unresolved bookings.** Google Calendar has no multi-event transaction, so the server holds every date locally first and removes created events if a batch fails. A timeout or uncertain result keeps the request in `review` with its slots held, never silently reopened. List them with `node scripts/reconcile.mjs`, and release one with `--cancel KTC-REFERENCE --server-stopped` (or all with `--cancel-pending --server-stopped`). Never cancel by deleting events only in Google Calendar: the site would keep the slot reserved.
 

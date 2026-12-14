@@ -134,7 +134,7 @@ export function createApp({config,service,store,oauth,calendar,adminCredentials=
           noteFailure(ip);
           res.writeHead(303,{'Location':'/admin?error=1'});res.end();return;
         }
-        const adminApi=url.pathname==='/api/admin/teachers'||url.pathname==='/api/admin/branches'||url.pathname==='/api/admin/programs'||url.pathname==='/api/admin/galleries'||url.pathname==='/api/admin/payment-qrs'||url.pathname==='/api/admin/branch-photos'||url.pathname==='/api/admin/backups'||url.pathname.startsWith('/api/admin/backups/');
+        const adminApi=url.pathname==='/api/admin/teachers'||url.pathname==='/api/admin/branches'||url.pathname==='/api/admin/programs'||url.pathname==='/api/admin/galleries'||url.pathname==='/api/admin/payment-qrs'||url.pathname==='/api/admin/branch-photos'||url.pathname==='/api/admin/backups'||url.pathname.startsWith('/api/admin/backups/')||url.pathname==='/api/admin/bookings';
         if(adminApi){
           if(config.preview)throw new BookingError('Teacher management is available only in live mode.',503);
           if(!adminCredentials.username||!adminCredentials.password)throw new BookingError('Admin sign-in is not configured on this server.',503);
@@ -198,6 +198,20 @@ export function createApp({config,service,store,oauth,calendar,adminCredentials=
           try{validateBranches(config.branches,config.paymentQrs||[]);validateTeacherRoster(structuredClone(teachers),config.branches);await saveConfig({programs,teachers});}
           catch(error){setPrograms(config.programs);throw error instanceof BookingError||!error.code?new BookingError(error.message,409):error;}
           json(200,{programs,teachers:withGoogle(config.teachers)});return;
+        }
+        if(url.pathname==='/api/admin/bookings'){
+          if(!service)throw new BookingError('Bookings need the booking database.',503);
+          if(req.method==='GET'){json(200,{bookings:service.list()});return;}
+          const body=await readJson(20000),notify=body.notify===true;
+          if(body.action==='cancel'){json(200,await service.cancel(body.id,{notify}));return;}
+          if(body.action==='reschedule'){json(200,await service.reschedule(body.id,{dates:body.dates,time:body.time,notify}));return;}
+          if(body.action==='clear'){
+            // A bulk clear needs the typed teacher name, or "all teachers", like other deletes.
+            const teacher=body.teacher===null?null:config.teachers.find(t=>t.id===body.teacher);
+            if(teacher===undefined||body.confirm!==(teacher?teacher.name:'all teachers'))throw new BookingError('Type the name exactly to clear these bookings.',409);
+            json(200,await service.clear(teacher?.id??null,{notify}));return;
+          }
+          throw new BookingError('Invalid data.');
         }
         if(url.pathname==='/api/admin/backups'){
           if(req.method==='POST'){

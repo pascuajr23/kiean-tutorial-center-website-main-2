@@ -8,8 +8,8 @@
   <title>Teacher availability | KieAn Tutorial Center</title>
   <link rel="icon" href="assets/kiean-icon.png">
   <link rel="stylesheet" href="style.css?v=20261127-15">
-  <link rel="stylesheet" href="admin.css?v=20261127-15">
-  <link rel="stylesheet" href="admin-responsive.css?v=20261127-15">
+  <link rel="stylesheet" href="admin.css?v=20261214-1">
+  <link rel="stylesheet" href="admin-responsive.css?v=20261214-1">
 </head>
 <body class="admin-page">
   <header class="admin-header">
@@ -24,6 +24,7 @@
         <a class="admin-choice" href="#teachers"><span class="admin-choice-icon" aria-hidden="true">📚</span><strong>Teachers</strong><span>Schedules, programs, branches and Google Calendar.</span></a>
         <a class="admin-choice" href="#programs"><span class="admin-choice-icon" aria-hidden="true">🎒</span><strong>Programs</strong><span>Program details, prices, Kiddie Care rates and homepage cards.</span></a>
         <a class="admin-choice" href="#locations"><span class="admin-choice-icon" aria-hidden="true">📍</span><strong>Locations</strong><span>Branch addresses, photos, programs and service areas.</span></a>
+        <a class="admin-choice" href="#bookings"><span class="admin-choice-icon" aria-hidden="true">🗓️</span><strong>Bookings</strong><span>Every booking: details, schedule changes and deletes.</span></a>
       </nav>
       <nav class="admin-choices admin-choices-small" aria-label="Payments and homepage photos">
         <a class="admin-choice" href="#payments"><span class="admin-choice-icon" aria-hidden="true">💳</span><strong>Payment QR</strong><span>GCash QR codes parents pay with, assigned to each location.</span></a>
@@ -50,6 +51,23 @@
         <button id="save-roster" class="button button-primary" type="submit" hidden>Save teacher</button>
       </div>
     </form>
+    </div>
+    <div id="view-bookings" hidden>
+    <a class="admin-back" href="#"><span aria-hidden="true">←</span> Admin home</a>
+    <section class="locations" aria-labelledby="bookings-title">
+      <div class="locations-head"><div><span class="admin-kicker">CENTER OPERATIONS</span><h2 id="bookings-title">Bookings</h2><p>Every booking made on the website. Open one to see its details, move its sessions or delete it.</p></div><button id="refresh-bookings" class="button button-secondary" type="button">Refresh</button></div>
+      <div class="booking-filters">
+        <label class="admin-field">Teacher<select id="booking-teacher"></select></label>
+        <label class="admin-field">Show<select id="booking-status"><option value="upcoming">Upcoming</option><option value="review">Needs review</option><option value="completed">Completed</option><option value="cancelled">Deleted</option><option value="">All</option></select></label>
+        <label class="admin-field">Search<input id="booking-search" type="search" placeholder="Reference, learner, parent, email or phone" autocomplete="off"></label>
+      </div>
+      <p id="booking-count" class="selection-hint" role="status" aria-live="polite"></p>
+      <div id="booking-list" class="booking-list"></div>
+      <div class="booking-clear">
+        <div><strong id="clear-title"></strong><p class="selection-hint">Deletes every booking with sessions still to come, removes them from Google Calendar and frees the times.</p><label class="availability-switch"><input id="clear-notify" type="checkbox"> Email the parents and teachers</label></div>
+        <button id="clear-bookings" class="button button-danger" type="button">Clear bookings</button>
+      </div>
+    </section>
     </div>
     <div id="view-programs" hidden>
     <a class="admin-back" href="#"><span aria-hidden="true">←</span> Admin home</a>
@@ -180,6 +198,19 @@
       <div class="location-actions"><button id="delete-program" class="draft-remove" type="button">Delete program</button><small id="program-delete-hint" class="delete-hint">To delete, turn it off and save first.</small><button class="button button-primary" type="submit">Save program</button></div>
     </form>
   </dialog>
+  <dialog id="schedule-editor" class="popup location-editor" aria-labelledby="schedule-title">
+    <form id="schedule-form">
+      <div class="popup-head"><h2 id="schedule-title">Adjust schedule</h2><button class="popup-close" type="button" aria-label="Close">×</button></div>
+      <div class="popup-body">
+        <p class="selection-hint">One start time applies to all sessions not yet started. Weekly hours are not enforced here; double bookings are still blocked. The price does not change.</p>
+        <label class="admin-field">Start time (Philippine Time)<input name="time" type="time" required></label>
+        <div id="schedule-dates" class="program-grid-fields"></div>
+        <label class="availability-switch"><input type="checkbox" name="notify" checked> Email the parent and teacher the new schedule</label>
+        <p id="schedule-status" class="file-count" role="status" aria-live="polite"></p>
+      </div>
+      <div class="location-actions"><span></span><button class="button button-primary" type="submit">Save new schedule</button></div>
+    </form>
+  </dialog>
   <dialog id="delete-dialog" class="popup delete-dialog" aria-labelledby="delete-title">
     <form method="dialog" id="delete-form">
       <div class="popup-head"><h2 id="delete-title">Delete</h2><span id="delete-step" class="delete-step"></span></div>
@@ -190,6 +221,6 @@
       <div class="location-actions"><button id="delete-cancel" class="button button-secondary" type="button">Cancel</button><button id="delete-next" class="button button-danger" type="submit">Continue</button></div>
     </form>
   </dialog>
-  <script type="module" src="admin.js?v=20261210-16"></script>
+  <script type="module" src="admin.js?v=20261214-1"></script>
 </body>
 </html>
