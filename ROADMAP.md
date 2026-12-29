@@ -162,10 +162,11 @@ These collect learners' records, so each needs the owner's approval and a privac
 
 ## Release history
 
-Two pre-releases, twenty 0.1 versions and versions 1.0 and 1.1 shipped between Oct 8 and Dec 14, 2026.
+Two pre-releases, twenty 0.1 versions and versions 1.0, 1.1 and 1.1.1 shipped between Oct 8 and Dec 30, 2026.
 
 | Date | Version | What shipped |
 | --- | --- | --- |
+| Dec 30, 2026 | v1.1.1 | Audit fixes: www visitors go to the main address; failed uploads free their times; failed booking emails are shown to parents and staff; 6 confirmed bookings an hour per connection and IPv6-aware limits; outdated admin pages cannot undo newer changes; class seats counted at the busiest moment; 3-month window for teachers with 1 or 2 days a week; safer backups that include uploaded files; the reconcile script is replaced by the Bookings screen |
 | Dec 14, 2026 | v1.1.0 | Admin Bookings screen: see every booking, adjust schedules, delete one, or clear one teacher’s or all upcoming bookings |
 | Dec 10, 2026 | v1.0.0 | Version 1.0: booking window, homepage switch per location, clear slot-taken message, faster face-to-face booking, admin handbook |
 | Nov 28, 2026 | v0.1.20 | Face-to-face tutorials take 2 learners an hour |

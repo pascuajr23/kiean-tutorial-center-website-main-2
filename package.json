@@ -1,6 +1,6 @@
 {
   "name": "kiean-tutorial-booking",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Website and teacher booking system for a tutoring center: Google Calendar availability, Meet invitations, Gmail confirmations, GCash QR payments and an admin panel. Zero dependencies.",
   "license": "MIT",
   "author": "Lyndon Pascua Jr",
@@ -30,7 +30,6 @@
   "scripts": {
     "start": "node --env-file-if-exists=kiean.env server.mjs",
     "test": "node --test tests/*.test.mjs",
-    "check-calendar": "node scripts/check-calendar.mjs",
-    "reconcile": "node scripts/reconcile.mjs"
+    "check-calendar": "node scripts/check-calendar.mjs"
   }
 }
