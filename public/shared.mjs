@@ -3,8 +3,15 @@ const TIME_ZONE = 'Asia/Manila';
 export const MAX_SESSIONS = 40;
 export const ONLINE_HORIZON_MONTHS = 4;
 export const F2F_HORIZON_MONTHS = 2;
-export function bookingHorizon(day, program) {
-  const months = program?.mode === 'online' ? ONLINE_HORIZON_MONTHS : F2F_HORIZON_MONTHS;
+// A teacher who takes a face-to-face program on only 1 or 2 weekdays (TTh) opens 3 months, or 20 sessions would never fit.
+export const FEW_DAYS_HORIZON_MONTHS = 3;
+export function horizonMonths(program, teacher) {
+  if (program?.mode === 'online') return ONLINE_HORIZON_MONTHS;
+  const days = teacher ? [1, 2, 3, 4, 5].filter(d => teacher.weekly[d]?.some(([, , type]) => periodAllows(type, program) || (program.care && type === 'kiddie-night'))).length : 0;
+  return days === 1 || days === 2 ? FEW_DAYS_HORIZON_MONTHS : F2F_HORIZON_MONTHS;
+}
+export function bookingHorizon(day, program, teacher) {
+  const months = horizonMonths(program, teacher);
   const [year,month,date] = day.split('-').map(Number);
   const target = new Date(Date.UTC(year,month-1+months,1));
   const last = new Date(Date.UTC(target.getUTCFullYear(),target.getUTCMonth()+1,0)).getUTCDate();
@@ -90,6 +97,8 @@ export const peso = amount => '₱' + amount.toLocaleString('en-PH');
 export const totalLabel = total => total == null ? 'Confirmed by the center' : peso(total);
 export const ATTACHMENT_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
 export const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
+// All files of one booking together; the server's body limit (21 MB, base64) fits just this.
+export const MAX_TOTAL_ATTACHMENT_BYTES = 15 * 1024 * 1024;
 export const MAX_REQUEST_FILES = 3;
 // Homepage photo galleries, edited in /admin (Permits and Feedback). src opens in the viewer; thumb is the grid image.
 export const DEFAULT_GALLERIES = {
@@ -185,8 +194,10 @@ export const sharesF2F = program => Boolean(program) && program.mode === 'branch
 export function slotFree(bookings, start, end, programId, seats) {
   const clash = bookings.filter(b => overlap(start, end, Date.parse(b.start), Date.parse(b.end)));
   const program = PROGRAMS.find(p => p.id === programId);
-  if (program?.group) return clash.every(b => b.programId === programId) && clash.length < seats;
-  if (sharesF2F(program)) return clash.every(b => sharesF2F(PROGRAMS.find(p => p.id === b.programId))) && clash.length < F2F_SEATS;
+  // Seats taken at the busiest moment: a morning and an afternoon child use one seat between them.
+  const busiest = () => Math.max(0, ...clash.map(b => { const at = Math.max(start, Date.parse(b.start)); return clash.filter(c => Date.parse(c.start) <= at && Date.parse(c.end) > at).length; }));
+  if (program?.group) return clash.every(b => b.programId === programId) && busiest() < seats;
+  if (sharesF2F(program)) return clash.every(b => sharesF2F(PROGRAMS.find(p => p.id === b.programId))) && busiest() < F2F_SEATS;
   return !clash.length;
 }
 // Teacher schedules from the 2026 portfolio (pp. 28–34), Mon–Fri unless the PDF says MWF/TTh/M&F.
@@ -219,9 +230,8 @@ export const PORTFOLIO_TEACHERS = [
 export const PREVIEW_TEACHERS = [
   {id:'preview-teacher',name:'Sample teacher',bio:'Preview schedule only. The center will add its teachers before bookings open.',programs:DEFAULT_PROGRAMS.filter(p=>p.mode).map(p=>p.id),branches:['online', ...DEFAULT_BRANCHES.map(b=>b.id)],weekly:{1:[['09:00','17:00']],2:[['09:00','17:00']],3:[['09:00','17:00']],4:[['09:00','17:00']],5:[['09:00','17:00']]},blackoutDates:[]}
 ];
-export function manilaDay(now = new Date()) {
-  return new Intl.DateTimeFormat('en-CA',{timeZone:TIME_ZONE,year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
-}
+const MANILA_DAY = new Intl.DateTimeFormat('en-CA',{timeZone:TIME_ZONE,year:'numeric',month:'2-digit',day:'2-digit'});
+export function manilaDay(now = new Date()) { return MANILA_DAY.format(now); }
 export function addDays(day, n) { return new Date(Date.parse(day+'T12:00:00Z') + n*86400000).toISOString().slice(0,10); }
 export function validDate(day) { return typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day) && !Number.isNaN(Date.parse(day+'T12:00:00Z')) && new Date(day+'T12:00:00Z').toISOString().slice(0,10) === day; }
 export function weekday(day) { return new Date(day+'T12:00:00Z').getUTCDay(); }
@@ -232,7 +242,7 @@ export function timeLabel(time) { const m=minutes(time); return `${Math.floor(m/
 export function slotLabel(time,duration=60) { return `${timeLabel(time)} – ${timeLabel(clock((minutes(time)+duration)%1440))}`; }
 export function dateLabel(day,short=false) { return new Intl.DateTimeFormat('en-PH',{timeZone:'UTC',weekday:'short',month:'short',day:'numeric',...(short?{}:{year:'numeric'})}).format(new Date(day+'T12:00:00Z')); }
 export function slotsForDay(teacher,program,day,now=new Date(),leadMinutes=60,slotMinutes=program.slotMinutes,periodType=program.id) {
-  if (!validDate(day) || day < manilaDay(now) || day > bookingHorizon(manilaDay(now),program) || teacher.blackoutDates?.includes(day)) return [];
+  if (!validDate(day) || day < manilaDay(now) || day > bookingHorizon(manilaDay(now),program,teacher) || teacher.blackoutDates?.includes(day)) return [];
   if (program.mode === 'branch' && [0,6].includes(weekday(day))) return [];
   const slots=[];
   for(const [start,end,type] of teacher.weekly[weekday(day)] || []) {
@@ -244,6 +254,12 @@ export function slotsForDay(teacher,program,day,now=new Date(),leadMinutes=60,sl
     }
   }
   return [...new Set(slots)].sort();
+}
+// The most dates this teacher's hours offer at one shared start time. Below the program's minimum, it can never be booked.
+export function mostDates(teacher,program,now,leadMinutes,length,periodType) {
+  const today=manilaDay(now),last=bookingHorizon(today,program,teacher),counts={};
+  for(let d=today;d<=last;d=addDays(d,1)) for(const t of slotsForDay(teacher,program,d,now,leadMinutes,length,periodType)) counts[t]=(counts[t]||0)+1;
+  return Math.max(0,...Object.values(counts));
 }
 export function overlap(a,b,c,d) { return a<d && b>c; }
 export function icsForBooking(booking) {

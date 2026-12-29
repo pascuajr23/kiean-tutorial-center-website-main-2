@@ -1,0 +1,214 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>KieAn Bookings Tab Guide</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+@font-face{font-family:'DM Sans';font-weight:400 900;src:url('../public/assets/fonts/dm-sans-latin.woff2') format('woff2')}
+@font-face{font-family:'Nunito';font-weight:700 900;src:url('../public/assets/fonts/nunito-latin.woff2') format('woff2')}
+@page{size:A4;margin:16mm 16mm 18mm}
+:root{--navy:#123B8E;--ink:#26344D;--muted:#5A6678;--orange:#D85F0B;--cream:#FFF8EF;--line:#E1E6EF;--red:#E5484D}
+*{box-sizing:border-box}
+body{margin:0;font:10.5pt/1.55 'DM Sans',Arial,sans-serif;color:var(--ink);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+h1,h2,h3{font-family:'Nunito',Arial,sans-serif;color:var(--navy);line-height:1.2;margin:0}
+h2{font-size:20pt;margin:0 0 6pt;break-before:page;padding-top:2pt}
+h2 .num{color:var(--orange);margin-right:6pt}
+h3{font-size:13pt;margin:16pt 0 5pt;break-after:avoid}
+p{margin:0 0 7pt}
+.lead{font-size:11.5pt;color:var(--muted);margin-bottom:10pt}
+ol.steps{counter-reset:s;list-style:none;padding:0;margin:4pt 0 10pt}
+ol.steps>li{counter-increment:s;position:relative;padding:0 0 5pt 30pt;break-inside:avoid}
+ol.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:19pt;height:19pt;border-radius:50%;background:var(--navy);color:#fff;font:700 9.5pt/19pt 'DM Sans',Arial;text-align:center}
+ol.steps.marked>li::before{background:var(--red)}
+ul{margin:3pt 0 9pt;padding-left:15pt}li{margin:0 0 3pt}
+figure{margin:6pt 0 12pt;break-inside:avoid;text-align:center}
+figure img{max-width:100%;max-height:118mm;border:1px solid var(--line);border-radius:6pt;box-shadow:0 2pt 8pt rgba(18,59,142,.08)}
+figure.tall img{max-height:165mm}figure.phone img{max-height:130mm}
+figure.pair{display:flex;gap:8pt;justify-content:center}figure.pair img{max-height:120mm}
+figcaption{font-size:8.5pt;color:var(--muted);margin-top:4pt}
+.note,.tip,.warn{border-radius:6pt;padding:7pt 10pt;margin:8pt 0 10pt;break-inside:avoid;font-size:10pt}
+.tip{background:#EEF6F1;border-left:0;border:1px solid #C6DFD2}.note{background:#EAF1FF;border:1px solid #CFDDF7}.warn{background:#FFF4E5;border:1px solid #F3D7AE}
+.tip b:first-child,.note b:first-child,.warn b:first-child{color:var(--navy)}
+table{width:100%;border-collapse:collapse;margin:6pt 0 12pt;font-size:9.5pt;break-inside:auto}
+th,td{text-align:left;vertical-align:top;padding:5pt 7pt;border-bottom:1px solid var(--line)}th{color:var(--navy);background:#F6F8FC;font-weight:700}
+tr{break-inside:avoid}
+.cover{height:260mm;display:flex;flex-direction:column;justify-content:space-between;padding:10mm 4mm}
+.cover img.logo{width:62mm}
+.cover h1{font-size:34pt;margin:14mm 0 4mm}
+.cover .sub{font-size:14pt;color:var(--muted);max-width:140mm}
+.cover .meta{font-size:10pt;color:var(--muted)}
+.cover .badge{display:inline-block;background:var(--navy);color:#fff;border-radius:20pt;padding:4pt 12pt;font-weight:700;font-size:10pt}
+.toc{columns:2;column-gap:12mm;font-size:10.5pt;padding:0;list-style:none}.toc li{margin:0 0 5pt;break-inside:avoid}.toc b{color:var(--orange);margin-right:5pt}
+kbd,.ui{font-weight:700;color:var(--navy)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10pt}
+.card{border:1px solid var(--line);border-radius:8pt;padding:9pt 11pt;break-inside:avoid}.card h4{margin:0 0 3pt;font:700 11pt 'Nunito',Arial;color:var(--navy)}
+.small{font-size:9pt;color:var(--muted)}
+
+@media screen{body{max-width:900px;margin:0 auto;padding:24px 16px;background:#fff}h2{margin-top:40px;padding-top:24px;border-top:1px solid var(--line)}.cover{height:auto;padding:24px 0}figure img{max-height:none}}
+</style></head><body>
+
+<section class="cover">
+  <div><img class="logo" src="../public/assets/kiean-logo.png" alt="KieAn Tutorial Center">
+  <h1>Bookings Tab Guide</h1>
+  <p class="sub">New in version 1.1: see every booking, move its sessions, delete it, or clear many at once from the admin panel.</p></div>
+  <div><p><span class="badge">Feature update · Website version 1.1</span></p>
+  <p class="meta">For KieAn Tutorial Center staff · December 2026<br>Admin address: <b>kieantutorial.com/admin</b><br>Screenshots use sample teachers, parents and learners, not real center data.</p></div>
+</section>
+
+<h2>Contents</h2>
+<ol class="toc">
+<li><b>1</b>What is new</li><li><b>2</b>Opening the Bookings tab</li><li><b>3</b>Finding a booking</li><li><b>4</b>Reading a booking</li>
+<li><b>5</b>Adjusting a schedule</li><li><b>6</b>Deleting one booking</li><li><b>7</b>Clearing many bookings</li><li><b>8</b>Calendars and emails: who is told</li><li><b>9</b>Messages and what to do</li><li><b>10</b>On a phone</li>
+</ol>
+<div class="note"><b>How to read the pictures.</b> Red boxes with a number show what to click or fill in. The numbers match the numbered steps next to each picture.</div>
+
+<h2><span class="num">1</span>What is new</h2>
+<p class="lead">Until now, changing a booking meant working in Google Calendar or running a script on the server. The Bookings tab does it from the admin panel.</p>
+<table>
+<tr><th>You can</th><th>What happens</th></tr>
+<tr><td><b>See every booking</b></td><td>Parent, learner, program, teacher, price, payment and every session date.</td></tr>
+<tr><td><b>Filter and search</b></td><td>By teacher, by status, or by reference, name, email or phone.</td></tr>
+<tr><td><b>Adjust a schedule</b></td><td>New dates and a new start time; the teacher's Google Calendar follows.</td></tr>
+<tr><td><b>Delete a booking</b></td><td>Upcoming sessions leave the calendar and the times can be booked again.</td></tr>
+<tr><td><b>Clear bookings</b></td><td>Delete all upcoming bookings of one teacher, or of all teachers.</td></tr>
+</table>
+<div class="warn"><b>There is no undo button.</b> A deleted booking stays in the records under <span class="ui">Deleted</span>, but it cannot be switched back on. To restore it, the parent or staff has to book again.</div>
+
+<h2><span class="num">2</span>Opening the Bookings tab</h2>
+<p class="lead">Sign in at <b>kieantutorial.com/admin</b>. Bookings is on the home screen, next to Teachers, Programs and Locations.</p>
+<figure><img src="screenshots/bookings-guide/01-home.jpg" alt="Admin home with the Bookings card"><figcaption>The admin home screen</figcaption></figure>
+<ol class="steps marked"><li>Press <span class="ui">Bookings</span>. To come back, press <span class="ui">← Admin home</span> at the top.</li></ol>
+
+<h2><span class="num">3</span>Finding a booking</h2>
+<p class="lead">The list shows the newest booking first. It opens showing <b>Upcoming</b> bookings of all teachers.</p>
+<figure class="tall"><img src="screenshots/bookings-guide/02-list.jpg" alt="The Bookings list with filters"><figcaption>The Bookings list</figcaption></figure>
+<ol class="steps marked">
+<li><b>Teacher:</b> all teachers, or one. This also decides whose bookings the Clear button removes (section 7).</li>
+<li><b>Show:</b> which status to list (table below).</li>
+<li><b>Search:</b> type part of a reference (KTC-…), learner, parent, email, phone, program or teacher name.</li>
+<li><b>Refresh:</b> load the newest bookings. Press it if parents may have booked while the screen was open.</li>
+<li><b>A booking:</b> learner and program, teacher, the next session, reference and status. Press it to open it.</li>
+</ol>
+<p>The line above the list, such as <i>3 of 3 bookings</i>, counts what is shown out of everything on record.</p>
+<table>
+<tr><th>Status</th><th>Meaning</th><th>What you can do</th></tr>
+<tr><td><b>Upcoming</b></td><td>Confirmed, with at least one session still to come.</td><td>Adjust or delete</td></tr>
+<tr><td><b>Completed</b></td><td>Confirmed, and every session has started or passed.</td><td>Delete</td></tr>
+<tr><td><b>Needs review</b></td><td>The booking was not fully confirmed with Google Calendar. Its times are still held.</td><td>Delete</td></tr>
+<tr><td><b>Deleted</b></td><td>Deleted or cleared by staff. Kept for the records.</td><td>View only</td></tr>
+<tr><td><b>Not confirmed</b></td><td>An attempt that failed; no times are held. Listed only under <span class="ui">All</span>.</td><td>View only</td></tr>
+</table>
+
+<h2><span class="num">4</span>Reading a booking</h2>
+<p class="lead">Press a booking to open it. Press it again to close it.</p>
+<figure><img src="screenshots/bookings-guide/03-details.jpg" alt="An opened booking with details and sessions"><figcaption>An opened booking</figcaption></figure>
+<ul>
+<li><b>People:</b> parent or guardian, email, contact number, learner and grade, teacher.</li>
+<li><b>Lesson:</b> where (branch or online), the parent's area, learning request and, for online lessons, the Google Meet link.</li>
+<li><b>Money:</b> total price, number of sessions and payment. <i>Receipt uploaded (check it)</i> means the parent attached a receipt, <b>not</b> that the money was checked.</li>
+<li><b>Sessions:</b> every date and time in Philippine Time. Past sessions are crossed out.</li>
+<li><b>Booked on:</b> when the parent made the booking.</li>
+</ul>
+<p>Some bookings show more lines, such as Kiddie Care details or the names of attached files.</p>
+<div class="tip"><b>Receipts and attachments</b> cannot be opened from this screen yet. They are in the booking email sent to the teacher.</div>
+
+<h2><span class="num">5</span>Adjusting a schedule</h2>
+<p class="lead">Use this when a family or teacher needs different dates or a different time. Only <b>Upcoming</b> bookings can be moved.</p>
+<figure><img src="screenshots/bookings-guide/04-actions.jpg" alt="Buttons inside an opened booking"><figcaption>At the bottom of an opened booking</figcaption></figure>
+<ol class="steps marked">
+<li>Emails about <b>deleting</b> only (section 6).</li>
+<li><span class="ui">Delete booking</span> (section 6).</li>
+<li><span class="ui">Adjust schedule</span> opens the window below.</li>
+</ol>
+<figure><img src="screenshots/bookings-guide/05-schedule.jpg" alt="The Adjust schedule window"><figcaption>The Adjust schedule window</figcaption></figure>
+<ol class="steps marked">
+<li><b>Start time.</b> One time for all sessions not yet started.</li>
+<li><b>Session dates.</b> Change only the ones you need. Sessions already started are not listed and do not change.</li>
+<li>Leave ticked to <b>email</b> the parent and teacher the new schedule.</li>
+<li>Press <span class="ui">Save new schedule</span> and wait. The window closes and a green message confirms it.</li>
+</ol>
+<h3>Rules</h3>
+<ul>
+<li>The number of sessions stays the same, and so does the price. You move sessions; you cannot add or remove one.</li>
+<li>Every new date and time must be in the future, and no two sessions can be on the same date.</li>
+<li><b>No double bookings.</b> The site refuses a time that is taken by another booking or busy on the teacher's Google Calendar. The usual sharing limits still apply.</li>
+<li><b>Weekly hours are not checked.</b> Neither are weekends, blackout dates or how far ahead the date is. Agree the new time with the teacher first.</li>
+<li>If anything goes wrong, the old schedule is kept and the window tells you why.</li>
+</ul>
+
+<h2><span class="num">6</span>Deleting one booking</h2>
+<p class="lead">Use this when a booking is cancelled, was made by mistake, or was a test.</p>
+<ol class="steps">
+<li>Open the booking.</li>
+<li>Tick or untick <b>Email the parent and teacher when deleting</b>. It starts ticked for upcoming bookings and unticked for others.</li>
+<li>Press <span class="ui">Delete booking</span>.</li>
+<li>Read the question your browser shows, with the reference and learner's name, and press <span class="ui">OK</span>. <span class="ui">Cancel</span> changes nothing.</li>
+</ol>
+<h3>What deleting does</h3>
+<ul>
+<li>Sessions not yet started are removed from the teacher's Google Calendar, and those times open up for other families.</li>
+<li>Past sessions stay on the teacher's calendar. A completed booking has nothing removed.</li>
+<li><b>Online lessons:</b> the invitation with the Meet link is one event for all dates, so it is removed completely, past dates included.</li>
+<li><b>Needs review:</b> every date is removed, since any of them may have a calendar entry.</li>
+<li>The record moves to <span class="ui">Deleted</span>. Any payment already made is <b>not</b> refunded by the site; handle that yourself.</li>
+</ul>
+<div class="note"><b>A booking made in the last five minutes</b> that is still being confirmed cannot be deleted yet. Wait, press <span class="ui">Refresh</span> and try again.</div>
+
+<h2><span class="num">7</span>Clearing many bookings</h2>
+<p class="lead">At the bottom of the screen. Use it when a teacher leaves or is away, or to remove test bookings.</p>
+<div class="warn"><b>This can delete a lot at once and cannot be undone.</b> Check the teacher name in the red box before you continue. The <b>Show</b> filter and <b>Search</b> box do not narrow what is cleared.</div>
+<figure><img src="screenshots/bookings-guide/06-clear.jpg" alt="The Clear bookings box with one teacher chosen"><figcaption>One teacher chosen in the Teacher filter</figcaption></figure>
+<ol class="steps marked">
+<li>Tick <b>Email the parents and teachers</b> if families should be told. It starts unticked.</li>
+<li>Press <span class="ui">Clear bookings</span>.</li>
+</ol>
+<table>
+<tr><th>Teacher filter</th><th>What is cleared</th></tr>
+<tr><td>One teacher</td><td>That teacher's bookings with sessions still to come, and those needing review.</td></tr>
+<tr><td>All teachers</td><td>The same, for every teacher.</td></tr>
+</table>
+<p>Completed bookings are left as they are.</p>
+<h3>Three confirmations</h3>
+<p>Press <span class="ui">Continue</span>, then <span class="ui">Yes, I am sure</span>, then type the name shown. For everyone, type <b>all teachers</b>.</p>
+<figure><img src="screenshots/bookings-guide/07-confirm.jpg" alt="Step 3 of the confirmation" style="max-height:60mm"><figcaption>Step 3 of 3</figcaption></figure>
+<ol class="steps marked">
+<li>Type the name exactly, including capital letters and spaces.</li>
+<li>Press <span class="ui">Clear bookings</span>. <span class="ui">Cancel</span> at any step changes nothing.</li>
+</ol>
+<ul>
+<li>Keep the page open. Many bookings can take several minutes.</li>
+<li>The message at the top says how many were cleared and lists any that could not be. Those are kept; fix the cause and clear again.</li>
+<li>If the page shows a timeout or an error, the server may still be working. Wait, then press <span class="ui">Refresh</span>.</li>
+<li>Before a large clear, press <span class="ui">Back up now</span> under <b>Backups</b> and download the bookings. This keeps a copy of the records; it does not put calendar entries back.</li>
+</ul>
+
+<h2><span class="num">8</span>Calendars and emails: who is told</h2>
+<table>
+<tr><th>Action</th><th>Teacher's calendar</th><th>Google's own notice (online only)</th><th>Email from the center</th></tr>
+<tr><td>Adjust schedule</td><td>Upcoming entries move</td><td>Updated invitation to parent and teacher</td><td>Only if ticked (starts ticked)</td></tr>
+<tr><td>Delete booking</td><td>Upcoming entries removed</td><td>Cancellation to parent and teacher</td><td>Only if ticked</td></tr>
+<tr><td>Clear bookings</td><td>Upcoming entries removed</td><td>Cancellation to parent and teacher</td><td>Only if ticked (starts unticked)</td></tr>
+</table>
+<ul>
+<li><b>Face-to-face lessons:</b> parents get no Google notice. Tick the email box, or call or message them.</li>
+<li>The center's email is titled <i>Your KieAn schedule was changed</i> or <i>was cancelled</i>, with the program and reference.</li>
+<li>Emails need the center's Google account to be connected (Admin home, Admin Google account).</li>
+</ul>
+
+<h2><span class="num">9</span>Messages and what to do</h2>
+<table>
+<tr><th>Message</th><th>What to do</th></tr>
+<tr><td>The teacher already has another booking at that time.</td><td>Choose another time or date.</td></tr>
+<tr><td>The teacher’s Google Calendar is busy at that time.</td><td>Check the teacher's calendar, then choose another time.</td></tr>
+<tr><td>Choose 5 session dates, all in the future. (the number varies)</td><td>Fill every date and use a future date and time.</td></tr>
+<tr><td>Each session must have a different date.</td><td>Two sessions share a date, possibly with a past session. Change one.</td></tr>
+<tr><td>Nothing changed.</td><td>Change a date or the time, or close the window.</td></tr>
+<tr><td>Google Calendar could not be updated. The old schedule is kept.</td><td>Try again. If it repeats, reconnect the teacher's Google Calendar under Teachers. Check the teacher's calendar for a stray new entry.</td></tr>
+<tr><td>Google Calendar could not be updated, so the booking is kept.</td><td>Reconnect the teacher's Google Calendar, then delete again.</td></tr>
+<tr><td>Booking is temporarily unavailable.</td><td>Google or the server did not answer. Refresh, check the booking, and try again.</td></tr>
+<tr><td>This booking is still being confirmed.</td><td>Wait five minutes, then refresh.</td></tr>
+<tr><td>This booking is already being changed. / no longer active.</td><td>Someone else is working on it, or it was deleted. Press Refresh.</td></tr>
+<tr><td>Old calendar entries for KTC-… could not all be removed.</td><td>The new schedule is saved. Delete the old entries in the teacher's calendar by hand.</td></tr>
+<tr><td>No email was sent: the center Gmail is not connected.</td><td>The change is saved. Connect the account and tell the family yourself.</td></tr>
+<tr><td>Email to … could not be sent.</td><td>The change is saved. Contact that person yourself.</td></tr>
+</table>
+
+<h2><span class="num">10</span>On a phone</h2>
+<p class="lead">Everything works on a phone too; the filters stack one under another.</p>
+<figure class="phone"><img src="screenshots/bookings-guide/08-phone.jpg" alt="The Bookings tab on a phone"><figcaption>The Bookings tab on a phone</figcaption></figure>
+</body></html>

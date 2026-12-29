@@ -27,7 +27,7 @@ It is built with **no npm dependencies**: one Node.js server, the built-in SQLit
 
 ## For parents
 
-- **Book a whole routine at once.** Choose a teacher, pick every date (a Mon–Fri button fills a week), and one time that works on all of them: 5+ online sessions up to 4 months ahead, or 20+ face-to-face sessions up to 2 months ahead.
+- **Book a whole routine at once.** Choose a teacher, pick every date (a Mon–Fri button fills a week), and one time that works on all of them: 5+ online sessions up to 4 months ahead, or 20+ face-to-face sessions up to 2 months ahead (3 with a teacher who takes the program only 1 or 2 days a week).
 - **Only times that are really free.** Open slots come live from the teacher's Google Calendar, intersected across every chosen date. If another parent takes the same teacher, time and date first, the page says exactly which dates are gone and goes back to dates and times with fresh availability.
 - **The right branch for where you live.** "Where do you live?" (every province, city and municipality in the Philippines, or *Use my location*) shows only the branches a family can visit in person and the online teachers serving that area. Areas without a nearby branch are offered online lessons.
 - **Every program, priced up front.** Tutorials, SPED, playgroup, monthly nursery enrollment and Kiddie Care day, night or walk-in stays, with the total shown before you confirm.
@@ -95,6 +95,7 @@ flowchart LR
 ## Documentation
 
 - **[Admin Dashboard Handbook](docs/admin-handbook.pdf)** ([HTML version](docs/admin-handbook.html)): the version 1.0 staff guidebook: numbered, illustrated steps for signing in, teachers and Google Calendar, programs, locations and their areas, payment QR codes, homepage photos, backups, safe deletes and troubleshooting.
+- **[Bookings Tab Guide](docs/bookings-handbook.pdf)** ([HTML version](docs/bookings-handbook.html)): new in version 1.1: find, reschedule, delete and clear bookings.
 - **[ROADMAP.md](ROADMAP.md):** what has shipped, what is next, and the phases for growing to many branches and centers.
 - **[DEPLOY.md](DEPLOY.md):** from an empty server to a live site, with Google Cloud setup, Docker, Caddy, Cloudflare, backups and troubleshooting.
 - **[SECURITY.md](SECURITY.md):** how to report a vulnerability privately.

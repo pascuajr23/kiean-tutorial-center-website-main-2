@@ -3,7 +3,7 @@ import {chmod,mkdir,readFile,rename,unlink,writeFile} from 'node:fs/promises';
 import {readFileSync} from 'node:fs';
 import {resolve,extname,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {randomBytes,randomUUID,timingSafeEqual} from 'node:crypto';
+import {createHash,randomBytes,randomUUID,timingSafeEqual} from 'node:crypto';
 import {BlockList,isIPv6} from 'node:net';
 import {loadConfig,publicConfig,validateTeacherRoster,validateBranches,validatePrograms,validateGalleries,validatePaymentQrs} from './lib/config.mjs';
 import {DEFAULT_PROGRAMS,DEFAULT_GALLERIES,setPrograms} from './public/shared.mjs';
@@ -53,7 +53,14 @@ for(const cidr of ['173.245.48.0/20','103.21.244.0/22','103.22.200.0/22','103.31
 for(const cidr of ['2400:cb00::/32','2606:4700::/32','2803:f800::/32','2405:b500::/32','2405:8100::/32','2a06:98c0::/29','2c0f:f248::/32'])CLOUDFLARE.addSubnet(cidr.split('/')[0],Number(cidr.split('/')[1]),'ipv6');
 const plain=ip=>ip?.replace(/^::ffff:(?=\d+\.)/,'');
 const fromCloudflare=ip=>{ip=plain(ip);try{return Boolean(ip)&&CLOUDFLARE.check(ip,isIPv6(ip)?'ipv6':'ipv4');}catch{return false;}};
-const MAX_WRITES_PER_HOUR=30,MAX_READS_PER_HOUR=3000;
+const MAX_WRITES_PER_HOUR=30,MAX_READS_PER_HOUR=3000,MAX_BOOKINGS_PER_HOUR=6;
+// One IPv6 connection owns a whole /64 of addresses, so limits count the /64, not the single address.
+export function limitKey(ip){
+  if(!isIPv6(ip??''))return ip;
+  const [head,tail]=ip.split('::').map(part=>part?part.split(':'):[]);
+  const groups=tail?[...head,...Array(Math.max(0,8-head.length-tail.length)).fill('0'),...tail]:head;
+  return groups.slice(0,4).map(g=>parseInt(g,16).toString(16)).join(':')+'::/64';
+}
 export function clientIp(req,mode=process.env.TRUST_PROXY){
   const socket=plain(req.socket.remoteAddress);
   if(mode!=='1'&&mode!=='cloudflare')return socket;
@@ -63,12 +70,13 @@ export function clientIp(req,mode=process.env.TRUST_PROXY){
   if(mode==='cloudflare'&&fromCloudflare(hop))return req.headers['cf-connecting-ip']?.trim()||hop;
   return hop;
 }
-export function createApp({config,service,store,oauth,calendar,adminCredentials={username:process.env.KIEAN_ADMIN_USER,password:process.env.KIEAN_ADMIN_PASSWORD},configPath,photosDir=resolve(process.env.KIEAN_DATA_DIR||'data','branch-photos'),backupDir=resolve(process.env.KIEAN_DATA_DIR||'data','backups')}={}){
+export function createApp({config,service,store,oauth,calendar,adminCredentials={username:process.env.KIEAN_ADMIN_USER,password:process.env.KIEAN_ADMIN_PASSWORD},configPath,photosDir=resolve(process.env.KIEAN_DATA_DIR||'data','branch-photos'),backupDir=resolve(process.env.KIEAN_DATA_DIR||'data','backups'),uploadsDir=resolve(process.env.KIEAN_DATA_DIR||'data','uploads')}={}){
   // Configs built without programs (tests, older files) use the defaults; the live list is module state in shared.mjs.
   config.programs??=structuredClone(DEFAULT_PROGRAMS);setPrograms(config.programs);
   const rate=new Map();
   const oauthStates=new Map();
   let bookingsInFlight=0;
+  const wwwHost=config.publicOrigin&&'www.'+new URL(config.publicOrigin).host;
   const version=siteVersion();
   // shortcut: admin sessions live in memory, so a server restart signs staff out; move to SQLite if that matters.
   const sessions=new Map();
@@ -87,7 +95,9 @@ export function createApp({config,service,store,oauth,calendar,adminCredentials=
     res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://nominatim.openstreetmap.org; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'");
     const json=(status,body)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(body));};
     try{
-      const url=new URL(req.url,'http://localhost'),ip=clientIp(req);
+      const url=new URL(req.url,'http://localhost'),ip=limitKey(clientIp(req));
+      // Forms are accepted only from publicOrigin, so visitors on the www address move there first.
+      if(wwwHost&&req.headers.host===wwwHost){res.writeHead(301,{'Location':config.publicOrigin+url.pathname+url.search});res.end();return;}
       // Wrong admin passwords (sign-in form or Authorization header) lock that address out for 15 minutes after 10 tries.
       const adminPath=url.pathname==='/admin'||url.pathname.startsWith('/api/admin/')||url.pathname==='/api/center/google/connect';
       if(adminPath&&lockedOut(ip)&&!sessionOf(req))throw new BookingError('Too many sign-in attempts. Please wait 15 minutes and try again.',429);
@@ -107,7 +117,7 @@ export function createApp({config,service,store,oauth,calendar,adminCredentials=
       }
       if(url.pathname.startsWith('/api/')){
         if(!['GET','POST'].includes(req.method))throw new BookingError('Method not allowed.',405);
-        const now=Date.now();let bucket=rate.get(ip);if(!bucket||now-bucket.since>3600000){bucket={since:now,reads:0,writes:0};rate.set(ip,bucket);}
+        const now=Date.now();let bucket=rate.get(ip);if(!bucket||now-bucket.since>3600000){bucket={since:now,reads:0,writes:0,booked:0};rate.set(ip,bucket);}
         const field=req.method==='POST'?'writes':'reads';bucket[field]++;
         // Signed-in admins save settings repeatedly, and sign-in has its own wrong-password lockout, so neither spends the
         // booking allowance. Limits are per address and generous because families on mobile data share carrier addresses.
@@ -158,6 +168,11 @@ export function createApp({config,service,store,oauth,calendar,adminCredentials=
           catch(error){await unlink(temporary).catch(()=>{});throw error;}
           Object.assign(config,changes);
         };
+        // Every admin save replaces a whole list. The page sends back the revision it loaded, so a save from an old page
+        // cannot undo what someone else saved since.
+        const lists=()=>({teachers:config.teachers,branches:config.branches,programs:config.programs,galleries:config.galleries||DEFAULT_GALLERIES,paymentQrs:config.paymentQrs||[]});
+        const revisions=(...names)=>({revisions:Object.fromEntries(names.map(name=>[name,createHash('sha256').update(JSON.stringify(lists()[name])).digest('hex').slice(0,16)]))});
+        const checkRevision=(name,body)=>{if(body.revision!==undefined&&body.revision!==revisions(name).revisions[name])throw new BookingError('Someone else changed these settings after you opened this page, so nothing was saved. Reload the page and make your change again.',409);};
         // Deleting is a deliberate second step: the saved item must already be disabled, only one goes per save,
         // and the request must carry its exact name as typed by the admin. Anything else is refused.
         // New bookable programs and new locations go to teacher-1 by default, so they can be booked right away.
@@ -177,18 +192,18 @@ export function createApp({config,service,store,oauth,calendar,adminCredentials=
           return item;
         };
         if(url.pathname==='/api/admin/branches'){
-          if(req.method==='GET'){json(200,{branches:config.branches});return;}
-          const body=await readJson(200000);
+          if(req.method==='GET'){json(200,{branches:config.branches,...revisions('branches')});return;}
+          const body=await readJson(200000);checkRevision('branches',body);
           let branches;try{branches=validateBranches(body?.branches,config.paymentQrs||[]);}catch(error){throw new BookingError(error.message);}
           const gone=checkRemoval('location',config.branches,branches,body.remove);
           if(gone&&config.teachers.some(t=>t.branches.includes(gone.id)))throw new BookingError(`${gone.name} still has teachers. Move them to another location first.`,409);
           const teachers=withDefaultTeacher({branches:branches.filter(b=>!config.branches.some(x=>x.id===b.id))});
           try{validateTeacherRoster(structuredClone(teachers),branches);}catch(error){throw new BookingError(error.message,409);}
-          await saveConfig({branches,teachers});json(200,{branches,teachers:withGoogle(teachers)});return;
+          await saveConfig({branches,teachers});json(200,{branches,teachers:withGoogle(teachers),...revisions('branches','teachers')});return;
         }
         if(url.pathname==='/api/admin/programs'){
-          if(req.method==='GET'){json(200,{programs:config.programs});return;}
-          const body=await readJson(300000);
+          if(req.method==='GET'){json(200,{programs:config.programs,...revisions('programs')});return;}
+          const body=await readJson(300000);checkRevision('programs',body);
           let programs;try{programs=validatePrograms(body?.programs,config.programs);}catch(error){throw new BookingError(error.message);}
           const gone=checkRemoval('program',config.programs,programs,body.remove);
           if(gone&&(config.branches.some(b=>b.programs.includes(gone.id))||config.teachers.some(t=>t.programs.includes(gone.id)||Object.values(t.weekly).flat().some(range=>range[2]===gone.id))))throw new BookingError(`${gone.name} is still offered by a teacher or location. Remove it there first.`,409);
@@ -197,7 +212,7 @@ export function createApp({config,service,store,oauth,calendar,adminCredentials=
           const teachers=withDefaultTeacher({programs:programs.filter(p=>p.mode&&!config.programs.some(x=>x.id===p.id))});
           try{validateBranches(config.branches,config.paymentQrs||[]);validateTeacherRoster(structuredClone(teachers),config.branches);await saveConfig({programs,teachers});}
           catch(error){setPrograms(config.programs);throw error instanceof BookingError||!error.code?new BookingError(error.message,409):error;}
-          json(200,{programs,teachers:withGoogle(config.teachers)});return;
+          json(200,{programs,teachers:withGoogle(config.teachers),...revisions('programs','teachers')});return;
         }
         if(url.pathname==='/api/admin/bookings'){
           if(!service)throw new BookingError('Bookings need the booking database.',503);
@@ -216,7 +231,7 @@ export function createApp({config,service,store,oauth,calendar,adminCredentials=
         if(url.pathname==='/api/admin/backups'){
           if(req.method==='POST'){
             if(!store)throw new BookingError('Backups need the booking database.',503);
-            runBackup({store,configFile:configPath||config.configFile,photosDir,dir:backupDir});
+            runBackup({store,configFile:configPath||config.configFile,photosDir,uploadsDir,dir:backupDir});
           }else if(req.method!=='GET')throw new BookingError('Method not allowed.',405);
           json(200,{backups:listBackups(backupDir),keepDays:14});return;
         }
@@ -228,17 +243,17 @@ export function createApp({config,service,store,oauth,calendar,adminCredentials=
         }
         if(url.pathname==='/api/admin/payment-qrs'){
           if(req.method==='GET'){json(200,{paymentQrs:config.paymentQrs||[]});return;}
-          const body=await readJson(100000);
+          const body=await readJson(100000);checkRevision('paymentQrs',body);
           let paymentQrs;try{paymentQrs=validatePaymentQrs(body?.paymentQrs);}catch(error){throw new BookingError(error.message);}
           const gone=checkRemoval('payment QR',config.paymentQrs||[],paymentQrs,body.remove,'Show on booking page','shown on the booking page');
           if(gone){const used=config.branches.filter(b=>b.paymentQrs?.includes(gone.id)).map(b=>b.name);if(used.length)throw new BookingError(`${gone.name} is still assigned to ${used.join(', ')}. Remove it from those locations first.`,409);}
-          await saveConfig({paymentQrs});json(200,{paymentQrs});return;
+          await saveConfig({paymentQrs});json(200,{paymentQrs,...revisions('paymentQrs')});return;
         }
         if(url.pathname==='/api/admin/galleries'){
           if(req.method==='GET'){json(200,{galleries:config.galleries||DEFAULT_GALLERIES});return;}
-          const body=await readJson(100000);
+          const body=await readJson(100000);checkRevision('galleries',body);
           let galleries;try{galleries=validateGalleries(body?.galleries);}catch(error){throw new BookingError(error.message);}
-          await saveConfig({galleries});json(200,{galleries});return;
+          await saveConfig({galleries});json(200,{galleries,...revisions('galleries')});return;
         }
         if(url.pathname==='/api/admin/branch-photos'&&req.method==='POST'){
           // Same checks as booking attachments: real JPG/PNG/WebP, 5 MB at most (PDFs refused).
@@ -251,9 +266,9 @@ export function createApp({config,service,store,oauth,calendar,adminCredentials=
         }
         if(url.pathname==='/api/admin/teachers'){
           if(req.method==='GET'){
-            json(200,{programs:config.programs,galleries:config.galleries||DEFAULT_GALLERIES,paymentQrs:config.paymentQrs||[],branches:config.branches,teachers:config.teachers.map(t=>({...t,googleConnected:Boolean(store?.hasGoogleToken(t.id))})),center:{email:config.centerEmail||null,connected:Boolean(store?.hasGoogleToken(CENTER_ID))}});return;
+            json(200,{programs:config.programs,galleries:config.galleries||DEFAULT_GALLERIES,paymentQrs:config.paymentQrs||[],branches:config.branches,teachers:config.teachers.map(t=>({...t,googleConnected:Boolean(store?.hasGoogleToken(t.id))})),center:{email:config.centerEmail||null,connected:Boolean(store?.hasGoogleToken(CENTER_ID))},...revisions('teachers','branches','programs','galleries','paymentQrs')});return;
           }
-          const body=await readJson(100000);
+          const body=await readJson(100000);checkRevision('teachers',body);
           if(!Array.isArray(body?.teachers))throw new BookingError('A teacher list is required.');
           let teachers;try{teachers=validateTeacherRoster(body.teachers.map(({id,name,bio,googleEmail,available,programs,branches,weekly,blackoutDates})=>({id,name,bio,googleEmail,available,programs,branches,weekly,blackoutDates})),config.branches);}catch(error){throw new BookingError(error.message);}
           const nextById=new Map(teachers.map(t=>[t.id,t]));
@@ -268,7 +283,7 @@ export function createApp({config,service,store,oauth,calendar,adminCredentials=
           }
           await saveConfig({teachers});
           if(gone)store?.deleteGoogleToken(gone.id);
-          config.teachers=teachers;json(200,{teachers:teachers.map(t=>({...t,googleConnected:Boolean(store?.hasGoogleToken(t.id))}))});return;
+          json(200,{teachers:withGoogle(teachers),...revisions('teachers')});return;
         }
         if(req.method==='GET'&&url.pathname==='/api/config'){json(200,publicConfig(config,store));return;}
         if(req.method==='GET'&&url.pathname==='/api/version'){json(200,version);return;}
@@ -318,13 +333,19 @@ export function createApp({config,service,store,oauth,calendar,adminCredentials=
           if(!req.headers['content-type']?.startsWith('application/json'))throw new BookingError('JSON is required.',415);
           // Each booking body can hold ~21 MB several times over in memory, so only a few are processed at once.
           if(bookingsInFlight>=MAX_BOOKINGS_IN_FLIGHT)throw new BookingError('The booking system is busy. Please try again in a minute.',503);
-          bookingsInFlight++;
+          bookingsInFlight++;let release=false;
           try{
             const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>21000000)throw new BookingError('Submission is too large. Attachments must total about 15 MB or less.',413);chunks.push(chunk);}
             let body;try{body=JSON.parse(Buffer.concat(chunks).toString('utf8'));}catch{throw new BookingError('Invalid submission.');}
             if(!body||typeof body!=='object'||Array.isArray(body))throw new BookingError('Invalid submission.');
-            json(200,await service.book(body));return;
-          }finally{bookingsInFlight--;}
+            // Confirmed bookings have a lower limit than tries, so one visitor cannot fill the calendar. A repeat of a request
+            // already received (its answer was lost) only fetches that answer, so it is neither limited nor counted.
+            if(!(typeof body.requestId==='string'&&store?.existing(body.requestId))){
+              if(bucket.booked>=MAX_BOOKINGS_PER_HOUR)throw new BookingError('Too many bookings were made from this connection in the last hour. Please try again later or message the center.',429);
+              bucket.booked++;release=true;
+            }
+            const result=await service.book(body);release=false;json(200,result);return;
+          }finally{bookingsInFlight--;if(release)bucket.booked--;}
         }
         throw new BookingError('Not found.',404);
       }
@@ -373,7 +394,7 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   const calendar=config.preview?null:new GoogleCalendar({store,oauth});
   const service=config.preview?null:new BookingService(config,store,calendar,{mailer:new GmailMailer({calendar}),uploadsDir:resolve(process.env.KIEAN_DATA_DIR||'data','uploads')});
   const server=createApp({config,service,store,oauth,calendar});
-  if(store)scheduleBackups({store,configFile:config.configFile,photosDir:resolve(process.env.KIEAN_DATA_DIR||'data','branch-photos'),dir:resolve(process.env.KIEAN_DATA_DIR||'data','backups')});
+  if(store)scheduleBackups({store,configFile:config.configFile,photosDir:resolve(process.env.KIEAN_DATA_DIR||'data','branch-photos'),uploadsDir:resolve(process.env.KIEAN_DATA_DIR||'data','uploads'),dir:resolve(process.env.KIEAN_DATA_DIR||'data','backups')});
   server.listen(config.port,process.env.HOST||'127.0.0.1',()=>console.log(`KieAn website listening on http://${process.env.HOST||'127.0.0.1'}:${config.port} (${config.preview?'PREVIEW — no calendar writes':'LIVE'})`));
   const stop=()=>server.close(()=>{store?.close();process.exit(0);});process.on('SIGTERM',stop);process.on('SIGINT',stop);
 }

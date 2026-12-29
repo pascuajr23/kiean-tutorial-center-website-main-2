@@ -55,9 +55,10 @@ document.addEventListener('click', event => {
 });
 // Branch cards come from the locations managed in /admin; the cards in the HTML stay if the server cannot be reached.
 fetch('/api/config').then(r => r.ok ? r.json() : null).then(data => {
-  if (data?.programs) renderPrograms(data.programs);
-  if (data?.galleries) renderGalleries(data.galleries);
-  const branches=(data?.branches||[]).filter(b=>b.available!==false&&b.homepage!==false);
+  if (!data) return;
+  if (data.programs) renderPrograms(data.programs);
+  if (data.galleries) renderGalleries(data.galleries);
+  const branches=(data.branches||[]).filter(b=>b.available!==false&&b.homepage!==false);
   const el = (tag, className, text) => { const n = document.createElement(tag); if (className) n.className = className; if (text !== undefined) n.textContent = text; return n; };
   document.getElementById('branch-grid').replaceChildren(...branches.map((b, i) => {
     const card = el('article', 'branch-card');

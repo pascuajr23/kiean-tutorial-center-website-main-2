@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
-import {mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync} from 'node:fs';
+import {mkdtempSync,readFileSync,readdirSync,rmSync,statSync,writeFileSync} from 'node:fs';
+import {request} from 'node:http';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {BookingStore} from '../lib/store.mjs';
@@ -14,8 +15,8 @@ import {GoogleOAuth,GOOGLE_SCOPES,CENTER_SCOPES} from '../lib/google-oauth.mjs';
 import {validateBooking,validateAttachments,BookingError} from '../lib/domain.mjs';
 import {mime,teacherEmail,parentScheduleEmail,PAYMENT_URL,BUSINESS} from '../lib/mailer.mjs';
 import {loadConfig,validateTeacherRoster,validatePrograms,publicConfig,validatePaymentQrs,validateBranches} from '../lib/config.mjs';
-import {createApp,clientIp,siteVersion} from '../server.mjs';
-import {slotFree,sharesF2F,F2F_SEATS,paymentQrsFor,inGeoFence,upgradeAreas,icsForBooking,PREVIEW_TEACHERS,PROGRAMS,DEFAULT_PROGRAMS,DEFAULT_GALLERIES,PORTFOLIO_TEACHERS,setPrograms,kiddieQuote,PERIOD_TYPES,AREAS,DEFAULT_BRANCHES,branchById,areaBranches,teacherServes,matchArea,slotsForDay,manilaDay,sessionRate,addDays,scheduleSummary,bookingHorizon} from '../public/shared.mjs';
+import {createApp,clientIp,limitKey,siteVersion} from '../server.mjs';
+import {slotFree,sharesF2F,F2F_SEATS,paymentQrsFor,inGeoFence,upgradeAreas,icsForBooking,PREVIEW_TEACHERS,PROGRAMS,DEFAULT_PROGRAMS,DEFAULT_GALLERIES,PORTFOLIO_TEACHERS,setPrograms,kiddieQuote,PERIOD_TYPES,AREAS,DEFAULT_BRANCHES,branchById,areaBranches,teacherServes,matchArea,slotsForDay,manilaDay,sessionRate,addDays,scheduleSummary,bookingHorizon,mostDates,instant} from '../public/shared.mjs';
 const NOW=new Date('2030-06-01T00:00:00Z');
 const config={preview:false,publicOrigin:'https://kiean.example',leadMinutes:60,branches:structuredClone(DEFAULT_BRANCHES),teachers:[{...PREVIEW_TEACHERS[0],id:'teacher-1',name:'Test Teacher',googleEmail:'teacher@example.test'}]};
 const payload=()=>({requestId:randomUUID(),teacher:'teacher-1',program:'online',branch:'online',area:'laguna-pila',dates:['2030-06-03','2030-06-04','2030-06-05','2030-06-06','2030-06-07'],time:'10:00',parentName:'Test Parent',email:'parent@example.test',phone:'+639171234567',studentName:'Learner',grade:'Grade 3',notes:'Reading practice',consent:true,privacyConsent:true});
@@ -60,16 +61,16 @@ test('a failed calendar batch removes every event ID in the request',async t=>{
   const {service,calendar,store}=harness(t,{failAt:3});await assert.rejects(service.book(payload(),NOW),/No sessions were confirmed/);assert.equal(calendar.events.size,0);assert.equal(calendar.removes,5);assert.equal(store.busy('teacher-1','2030-06-01','2030-07-01').length,0);
 });
 test('rollback failures retain holds for staff reconciliation',async t=>{
-  const {service,store}=harness(t,{failAt:2,deleteError:true});await assert.rejects(service.book(payload(),NOW),e=>e.status===503&&Boolean(e.details.reference));assert.equal(store.unresolved()[0].status,'review');assert.equal(store.busy('teacher-1','2030-06-01','2030-07-01').length,5);
+  const {service,store}=harness(t,{failAt:2,deleteError:true});await assert.rejects(service.book(payload(),NOW),e=>e.status===503&&Boolean(e.details.reference));assert.equal(store.allBookings()[0].status,'review');assert.equal(store.busy('teacher-1','2030-06-01','2030-07-01').length,5);
 });
 test('uncertain insert outcomes retain holds even after successful deletes',async t=>{
-  const {service,store}=harness(t,{failAt:2,uncertain:true});await assert.rejects(service.book(payload(),NOW),e=>e.status===503&&Boolean(e.details.reference));assert.equal(store.unresolved()[0].status,'review');
+  const {service,store}=harness(t,{failAt:2,uncertain:true});await assert.rejects(service.book(payload(),NOW),e=>e.status===503&&Boolean(e.details.reference));assert.equal(store.allBookings()[0].status,'review');
 });
 test('retries with one request id reuse the result and do not create duplicates',async t=>{
   const {service,calendar}=harness(t);const request=payload();const a=await service.book(request,NOW),b=await service.book(request,NOW);assert.equal(a.id,b.id);assert.equal(calendar.creates,5);await assert.rejects(service.book({...request,notes:'Changed'},NOW),/different details/);
 });
 test('pending reservations survive a database reopen',()=>{
-  const dir=mkdtempSync(join(tmpdir(),'kiean-'));try{const path=join(dir,'bookings.sqlite');const a=new BookingStore(path);a.reserve(validateBooking(payload(),config,NOW));a.close();const b=new BookingStore(path);assert.equal(b.unresolved().length,1);assert.equal(b.busy('teacher-1','2030-06-01','2030-07-01').length,5);b.close();}finally{rmSync(dir,{recursive:true,force:true});}
+  const dir=mkdtempSync(join(tmpdir(),'kiean-'));try{const path=join(dir,'bookings.sqlite');const a=new BookingStore(path);a.reserve(validateBooking(payload(),config,NOW));a.close();const b=new BookingStore(path);assert.equal(b.allBookings().length,1);assert.equal(b.busy('teacher-1','2030-06-01','2030-07-01').length,5);b.close();}finally{rmSync(dir,{recursive:true,force:true});}
 });
 test('shared availability intersects every selected date and respects calendar busy times',async t=>{
   const {service}=harness(t,{busy:[{start:'2030-06-04T02:30:00Z',end:'2030-06-04T03:00:00Z'}]});const a=await service.availability({teacher:'teacher-1',program:'online',branch:'online',month:'2030-06',dates:payload().dates.join(',')},NOW);assert(!a.common.includes('10:00'));assert(a.common.includes('11:00'));assert.deepEqual(a.dates['2030-06-02'],[]);
@@ -974,6 +975,8 @@ test('admin reschedule moves sessions, keeps the old schedule on any problem, an
   const moved=service.list().find(b=>b.id===id);
   assert.equal(moved.time,'14:00');assert.equal(moved.sessions.at(-1).start,'2030-06-10T06:00:00.000Z');assert.equal(calendar.removes-removed,5);
   assert.equal(activeHolds(store).length,10);assert(activeHolds(store).includes('2030-06-10T06:00:00.000Z'));assert.equal(calendar.moved.time,'14:00');
+  calendar.updateInvite=async()=>{store.markEmailFailed(id,['parent']);};
+  await service.reschedule(id,{dates,time:'15:00'},NOW);assert.deepEqual(store.byId(id).emailFailed,['parent']);
 });
 test('admin clears one teacher or everyone, and the admin API needs a session, the site origin and the typed name',async t=>{
   const {service,store}=harness(t);await service.book(payload(),NOW);await service.book({...payload(),requestId:randomUUID(),time:'11:00'},NOW);
@@ -989,4 +992,117 @@ test('admin clears one teacher or everyone, and the admin API needs a session, t
   // The API runs on the real clock, so these 2030 sessions are all still to come.
   assert.equal((await (await post({action:'clear',teacher:'teacher-1',confirm:'Test Teacher'})).json()).cancelled,2);
   assert.equal(activeHolds(store).length,0);
+});
+
+const PNG=Buffer.concat([Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]),Buffer.alloc(10)]).toString('base64');
+const serve=async(t,options)=>{const app=createApp(options);await new Promise(r=>app.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>{app.close(r);app.closeAllConnections();}));return app.address().port;};
+const send=(port,{path,method='GET',headers={},body=''})=>new Promise((ok,fail)=>{const q=request({port,host:'127.0.0.1',path,method,headers},r=>{r.resume();r.on('end',()=>ok({status:r.statusCode,location:r.headers.location}));});q.on('error',fail);q.end(body);});
+
+test('the www address redirects to the address that accepts forms, keeping the page and query',async t=>{
+  const port=await serve(t,{config});
+  assert.deepEqual(await send(port,{path:'/booking?program=online',headers:{Host:'www.kiean.example'}}),{status:301,location:'https://kiean.example/booking?program=online'});
+  assert.equal((await send(port,{path:'/booking',headers:{Host:'kiean.example'}})).status,200);
+  assert.equal((await send(port,{path:'/healthz'})).status,200);
+});
+
+test('files that cannot be saved fail the booking cleanly and free the times',async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'kiean-full-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const {service,store,calendar}=harness(t);service.uploadsDir=join(dir,'file');writeFileSync(service.uploadsDir,'x');
+  await assert.rejects(service.book({...payload(),attachments:[{kind:'receipt',type:'image/png',name:'r.png',data:PNG}]},NOW),/No sessions were confirmed/);
+  assert.equal(store.allBookings()[0].status,'failed');assert.equal(calendar.creates,0);
+  await service.book(payload(),NOW);
+});
+
+test('one address gets 6 confirmed bookings an hour; refused tries do not count',async t=>{
+  let fail=true;const port=await serve(t,{config,service:{async book(){if(fail)throw new BookingError('Taken.',409);return {ok:true};}}});
+  const post=async()=>(await send(port,{path:'/api/bookings',method:'POST',headers:{Origin:config.publicOrigin,'Content-Type':'application/json'},body:'{}'})).status;
+  for(let i=0;i<8;i++)assert.equal(await post(),409);
+  fail=false;for(let i=0;i<6;i++)assert.equal(await post(),200);
+  assert.equal(await post(),429);
+  // A parent whose answer was lost can still fetch the booking already made, at the limit and without using it up.
+  const {service,store}=harness(t),book=service.book.bind(service);service.book=body=>book(body,NOW);
+  const port2=await serve(t,{config,service,store}),make=async body=>(await send(port2,{path:'/api/bookings',method:'POST',headers:{Origin:config.publicOrigin,'Content-Type':'application/json'},body:JSON.stringify(body)})).status;
+  const made=['09:00','10:00','11:00','12:00','13:00','14:00'].map(time=>({...payload(),time}));
+  for(const body of made)for(let i=0;i<2;i++)assert.equal(await make(body),200);
+  assert.equal(await make({...payload(),time:'15:00'}),429);assert.equal(await make(made[5]),200);
+});
+
+test('a booking whose emails fail stays confirmed, tells the parent and is marked for staff',async t=>{
+  const {service}=harness(t);
+  service.mailer={async send(m){if(m.to==='parent@example.test')throw new Error('Gmail down');}};
+  assert.equal((await service.book(payload(),NOW)).emailed,false);
+  assert.deepEqual(service.list()[0].emailFailed,['parent']);assert.equal(service.list()[0].status,'confirmed');
+  service.mailer={async send(){}};
+  assert.equal((await service.book({...payload(),time:'11:00'},NOW)).emailed,true);
+  // A booking deleted while its emails are still going out stays deleted.
+  service.mailer={async send(){const b=service.list().find(x=>x.time==='13:00');if(b.status==='confirmed')await service.cancel(b.id,{},NOW);throw new Error('Gmail down');}};
+  await service.book({...payload(),time:'13:00'},NOW);
+  assert.equal(service.list().find(b=>b.time==='13:00').status,'cancelled');
+});
+
+test('limits count an IPv6 connection (/64) once, however many addresses it uses',()=>{
+  assert.equal(limitKey('203.0.113.9'),'203.0.113.9');assert.equal(limitKey(undefined),undefined);
+  assert.equal(limitKey('2001:db8:1:2::1'),'2001:db8:1:2::/64');
+  assert.equal(limitKey('2001:0db8:0001:0002:aaaa:bbbb:cccc:dddd'),limitKey('2001:db8:1:2::1'));
+  assert.equal(limitKey('2001:db8::1'),'2001:db8:0:0::/64');assert.equal(limitKey('::1'),'0:0:0:0::/64');
+  assert.notEqual(limitKey('2001:db8:1:3::1'),limitKey('2001:db8:1:2::1'));
+});
+
+test('a Tuesday/Thursday teacher opens 3 months so 20 sessions fit; hours for other programs never count',()=>{
+  const teacher=PORTFOLIO_TEACHERS.find(p=>p.id==='san-pedro-t1'),program=id=>PROGRAMS.find(p=>p.id===id);
+  assert.equal(bookingHorizon('2030-06-01',program('academic'),teacher),'2030-09-01');
+  assert.equal(bookingHorizon('2030-06-01',program('sped'),teacher),'2030-08-01');
+  assert.ok(mostDates(teacher,program('academic'),NOW)>=20);
+  assert.equal(bookingHorizon('2030-06-01',program('kiddie-care'),{weekly:{2:[['19:00','07:00','kiddie-night',5]],4:[['19:00','07:00','kiddie-night',5]]}}),'2030-09-01');
+  const live={...config,teachers:[{...teacher,available:true}]},dates=[];
+  for(let d='2030-06-04';dates.length<20;d=addDays(d,1))if([2,4].includes(new Date(d+'T12:00:00Z').getUTCDay()))dates.push(d);
+  assert.equal(validateBooking({...payload(),program:'academic',branch:'san-pedro',teacher:'san-pedro-t1',area:'laguna-san-pedro',time:'13:00',dates},live,NOW).sessions.length,20);
+  // Any-program hours do not open class programs, so such a teacher can never fill a Nursery booking.
+  assert.equal(mostDates(config.teachers[0],program('nursery'),NOW),0);
+});
+
+test('an admin save from an outdated page is refused; a fresh one and unrelated lists still save',async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'kiean-rev-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const configPath=join(dir,'config.json'),live={...structuredClone(config),mode:'live'};
+  const port=await serve(t,{config:live,configPath,adminCredentials:{username:'center-admin',password:'private-password'}});
+  const api=async(path,body)=>{const r=await fetch(`http://127.0.0.1:${port}/api/admin/${path}`,{...(body&&{method:'POST',body:JSON.stringify(body)}),headers:{authorization:'Basic '+Buffer.from('center-admin:private-password').toString('base64'),origin:config.publicOrigin,'Content-Type':'application/json'}});return {status:r.status,...await r.json()};};
+  const page=await api('teachers'),edit=bio=>({teachers:[{...page.teachers[0],bio}],revision:page.revisions.teachers});
+  const first=await api('teachers',edit('Saved by Ben'));assert.equal(first.status,200);
+  const stale=await api('teachers',edit('Saved by Ana'));assert.equal(stale.status,409);assert.match(stale.error,/Someone else/);
+  assert.equal(live.teachers[0].bio,'Saved by Ben');
+  assert.equal((await api('teachers',{...edit('Second edit'),revision:first.revisions.teachers})).status,200);
+  for(const [path,name] of [['branches','branches'],['programs','programs'],['galleries','galleries'],['payment-qrs','paymentQrs']]){
+    assert.equal((await api(path,{[name]:page[name],revision:'outdated'})).status,409,path);
+    assert.equal((await api(path,{[name]:page[name],revision:page.revisions[name]})).status,200,path);
+  }
+});
+
+test('class seats are counted at the busiest moment, not over the whole stay',()=>{
+  const at=(from,to)=>({programId:'kiddie-care',start:instant('2030-06-03',from).toISOString(),end:instant('2030-06-03',to).toISOString()});
+  const free=(list,seats)=>slotFree(list,+instant('2030-06-03','08:00'),+instant('2030-06-03','16:00'),'kiddie-care',seats);
+  const half=[at('08:00','12:00'),at('08:00','12:00'),at('12:00','16:00'),at('12:00','16:00')];
+  assert.ok(free(half,3));assert.ok(!free(half,2));
+  assert.ok(!free([at('07:00','10:00'),at('09:00','11:00')],2),'a stay that began earlier still counts');
+});
+
+test('a failed backup keeps the earlier one of that day; uploads are included without extra disk space',()=>{
+  const dir=mkdtempSync(join(tmpdir(),'kiean-backup2-'));
+  try{
+    const store=new BookingStore(join(dir,'bookings.sqlite')),now=new Date('2026-12-30T04:00:00Z');
+    mkdirSync(join(dir,'uploads','b1'),{recursive:true});writeFileSync(join(dir,'uploads','b1','1-receipt-r.png'),'receipt');
+    const options={store,uploadsDir:join(dir,'uploads'),dir:join(dir,'backups'),now},target=runBackup(options);
+    const copy=join(target,'uploads','b1','1-receipt-r.png');
+    assert.equal(readFileSync(copy,'utf8'),'receipt');assert.equal(statSync(copy).ino,statSync(join(dir,'uploads','b1','1-receipt-r.png')).ino);
+    assert.throws(()=>runBackup({...options,store:{db:{exec(){throw new Error('disk full');}}}}),/disk full/);
+    assert.ok(statSync(join(target,'bookings.sqlite')).size>0);
+    runBackup(options);assert.deepEqual(readdirSync(options.dir),['2026-12-30']);
+    rmSync(join(dir,'uploads','b1'),{recursive:true});assert.equal(readFileSync(copy,'utf8'),'receipt');
+    store.close();
+  }finally{rmSync(dir,{recursive:true,force:true});}
+});
+
+test('staff cannot move an online lesson so late that it ends after midnight',async t=>{
+  const {service,calendar}=harness(t);calendar.updateInvite=async()=>{};const {id}=await service.book(payload(),NOW),dates=payload().dates;
+  await assert.rejects(service.reschedule(id,{dates,time:'23:10'},NOW),/before midnight/);
+  await service.reschedule(id,{dates,time:'23:00'},NOW);
 });

@@ -60,7 +60,7 @@ Use a **second client** for local testing (redirect URI `http://localhost:3000/a
 
 1. **DNS:** point `example.com` and `www.example.com` (A/AAAA records) at the VPS.
 2. **Firewall:** allow only ports 22, 80 and 443.
-3. **Caddy:** put this in `/etc/caddy/Caddyfile` (also in [`deploy/Caddyfile.example`](deploy/Caddyfile.example)), then `sudo systemctl reload caddy`. Caddy obtains and renews the HTTPS certificate on its own.
+3. **Caddy:** put this in `/etc/caddy/Caddyfile` (also in [`deploy/Caddyfile.example`](deploy/Caddyfile.example)), then `sudo systemctl reload caddy`. Caddy obtains and renews the HTTPS certificate on its own. Keep the `www` name here: the app sends its visitors to `publicOrigin`, because forms are accepted only from that address.
 
 ```caddy
 example.com, www.example.com {
@@ -237,13 +237,7 @@ Items are never deleted in one click: turn one off, save, and only then can it b
 
 1. Book a few sessions with a test teacher and your own email.
 2. Check that the sessions appear on the teacher's Google Calendar in Philippine Time, that the same slots are no longer offered, and that the emails arrive.
-3. Cancel it (the server must be stopped while you do):
-
-```sh
-docker compose stop kiean
-docker compose run --rm kiean node scripts/reconcile.mjs --cancel KTC-REFERENCE --server-stopped
-docker compose start kiean
-```
+3. Delete it in `/admin` → **Bookings** → **Delete booking**, and check that its calendar events are gone.
 
 `docker compose run --rm kiean node scripts/check-calendar.mjs` checks every teacher's calendar connection without creating events.
 
@@ -253,7 +247,8 @@ docker compose start kiean
 - Restrict the server firewall so ports 80 and 443 accept only [Cloudflare's IP ranges](https://www.cloudflare.com/ips/), and keep `TRUST_PROXY: "cloudflare"`.
 - **Speed → Rocket Loader: off.** It rewrites scripts, and the site's Content Security Policy blocks that.
 - **Cache:** versioned CSS and JS (`?v=…`) are cached for a year and fonts are immutable. Images are cached for 7 days, so after replacing a photo under the same name, purge the cache.
-- Optional: Bot Fight Mode and a rate-limiting rule on `/api/bookings`.
+- **Human check on bookings (recommended).** The site allows 6 confirmed bookings an hour per address, but cannot tell people from bots. In **Security → WAF → Custom rules**, add a rule with the action **Managed Challenge**: `(http.request.uri.path in {"/booking" "/api/bookings"} and not cf.client.bot)`. Then set **Challenge Passage** to at least 4 hours, so a parent who takes a while on the form is not stopped at the last step. Make a test booking afterwards.
+- Optional: Bot Fight Mode.
 - Cloudflare Web Analytics injects a script the Content Security Policy blocks; turn it off, or allow `static.cloudflareinsights.com` in `script-src` and `cloudflareinsights.com` in `connect-src` in `server.mjs`.
 
 ## 13. Day-to-day operations
@@ -262,7 +257,7 @@ docker compose start kiean
 
 **After editing `kiean.env` or `config.json` by hand:** `docker compose up -d --force-recreate` (use `sudo nano` for the config, which uid 1000 owns). Changes saved in `/admin` apply immediately.
 
-**Automatic backups.** Every midnight, Philippine time, the live site saves the booking database, `config.json` and the branch, QR and gallery photos to `data/backups/YYYY-MM-DD/`, keeping the newest 14 days. The database copy is taken safely while the site runs. In `/admin` → **Backups**, staff can see the latest backup, back up now, and download any day's bookings database or settings. Receipts and `kiean.env` are not included. To restore a day, stop the container, copy that folder's `bookings.sqlite` to `data/`, `config.json` to `config/` and `branch-photos/` to `data/`, then start it again.
+**Automatic backups.** Every midnight, Philippine time, the live site saves the booking database, `config.json` the branch, QR and gallery photos, and the files parents uploaded to `data/backups/YYYY-MM-DD/`, keeping the newest 14 days. The database copy is taken safely while the site runs. In `/admin` → **Backups**, staff can see the latest backup, back up now, and download any day's bookings database or settings. `kiean.env` is not included. Uploaded files take no extra space: every day's copy points to the same file on disk. To restore a day, stop the container, copy that folder's `bookings.sqlite` to `data/`, `config.json` to `config/`, and `branch-photos/` and `uploads/` to `data/`, then start it again.
 
 These copies sit on the same disk as the site, so they protect against a bad edit or a damaged database, not a lost server. For that, also keep an encrypted copy off the server.
 
@@ -276,7 +271,7 @@ Without the encryption key in `kiean.env`, stored Google connections cannot be r
 
 **Managing bookings.** In `/admin`, **Bookings** lists every booking. **Adjust schedule** moves the sessions not yet started to new dates and one new time; **Delete booking** and **Clear bookings** remove the upcoming calendar entries and free the times. Deleted bookings stay in the records under *Deleted*.
 
-**Unresolved bookings.** Google Calendar has no multi-event transaction, so the server holds every date locally first and removes created events if a batch fails. A timeout or uncertain result keeps the request in `review` with its slots held, never silently reopened. List them with `node scripts/reconcile.mjs`, and release one with `--cancel KTC-REFERENCE --server-stopped` (or all with `--cancel-pending --server-stopped`). Never cancel by deleting events only in Google Calendar: the site would keep the slot reserved.
+**Unresolved bookings.** Google Calendar has no multi-event transaction, so the server holds every date locally first and removes created events if a batch fails. A timeout or uncertain result keeps the request in `review` with its slots held, never silently reopened. They show as *Needs review* in `/admin` → **Bookings**; **Delete booking** removes their calendar entries and frees the times. Never cancel by deleting events only in Google Calendar: the site would keep the slot reserved.
 
 **Rotate the Google client secret** by adding a new secret to the client, updating `kiean.env`, recreating the container, then deleting the old secret.
 

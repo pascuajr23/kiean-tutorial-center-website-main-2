@@ -18,6 +18,10 @@ async function request(url,options){
   if(!response.ok)throw new Error(data.error||'Unable to update teacher settings.');
   return data;
 }
+// The revision of each list as this page last loaded or saved it; saves send it back so the server can refuse an outdated page.
+const revisions={};
+const adopt=(data,...names)=>{for(const name of names)if(data.revisions?.[name])revisions[name]=data.revisions[name];return data;};
+const save=async(name,body)=>adopt(await request(`/api/admin/${{paymentQrs:'payment-qrs'}[name]??name}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,revision:revisions[name]})}),name);
 function addField(parent,labelText,value,{type='text',field,readOnly=false,maxLength=160}={}){
   const label=node('label','admin-field');label.append(node('span','',labelText));
   const input=type==='textarea'?node('textarea'):node('input');
@@ -180,7 +184,7 @@ function showCenter(center){
 }
 async function load(){
   setMessage('Loading teacher roster…');
-  try{const data=await request('/api/admin/teachers');showCenter(data.center);if(data.programs)setPrograms(data.programs);galleries=data.galleries||null;paymentQrs=data.paymentQrs||[];renderQrs();if(GALLERY[view])openGalleryEditor(view);renderPrograms();setLocations(data.branches);renderLocations();teachers=data.teachers;savedIds=new Set(teachers.map(teacher=>teacher.id));render();message.hidden=true;if(view==='bookings'){fillBookingTeachers();renderBookings();}}
+  try{const data=adopt(await request('/api/admin/teachers'),'teachers','branches','programs','galleries','paymentQrs');showCenter(data.center);if(data.programs)setPrograms(data.programs);galleries=data.galleries||null;paymentQrs=data.paymentQrs||[];renderQrs();if(GALLERY[view])openGalleryEditor(view);renderPrograms();setLocations(data.branches);renderLocations();teachers=data.teachers;savedIds=new Set(teachers.map(teacher=>teacher.id));render();message.hidden=true;if(view==='bookings'){fillBookingTeachers();renderBookings();}}
   catch(error){setMessage(error.message==='fetch failed'?'Could not reach the booking server.':error.message,'error');form.hidden=true;}
 }
 async function refreshConnections(){
@@ -209,7 +213,7 @@ list.addEventListener('click',event=>{if(event.target.closest('.remove-period,.a
 window.addEventListener('beforeunload',event=>{if(dirty)event.preventDefault();});
 form.addEventListener('submit',async event=>{
   event.preventDefault();const button=$('#save-roster');button.disabled=true;setMessage('Saving teacher roster…');
-  try{const data=await request('/api/admin/teachers',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({teachers:readForm()})});const name=readForm().find(t=>t.id===editing)?.name;teachers=data.teachers;savedIds=new Set(teachers.map(teacher=>teacher.id));editing=null;render();setMessage(`${name||'Teacher'} saved.`,'success');window.scrollTo({top:0,behavior:'smooth'});}
+  try{const data=await save('teachers',{teachers:readForm()});const name=readForm().find(t=>t.id===editing)?.name;teachers=data.teachers;savedIds=new Set(teachers.map(teacher=>teacher.id));editing=null;render();setMessage(`${name||'Teacher'} saved.`,'success');window.scrollTo({top:0,behavior:'smooth'});}
   catch(error){setMessage(error.message,'error');}
   finally{button.disabled=false;}
 });
@@ -254,12 +258,12 @@ async function syncLocationOrder(){
   if(locOrderSaving){locOrderPending=true;return;}
   locOrderSaving=true;const sent=locations.map(b=>b.id).join();
   try{
-    const data=await request('/api/admin/branches',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({branches:locations})});
+    const data=await save('branches',{branches:locations});
     if(locations.map(b=>b.id).join()===sent&&!locOrderTimer){setLocations(data.branches);renderLocations();}
     if(!locOrderTimer&&!locOrderPending)setMessage('Location order saved. The homepage and booking page use it now.','success');
   }catch(error){
     locOrderPending=false;clearTimeout(locOrderTimer);locOrderTimer=null;
-    try{const data=await request('/api/admin/branches');setLocations(data.branches);renderLocations();}catch{}
+    try{const data=adopt(await request('/api/admin/branches'),'branches');setLocations(data.branches);renderLocations();}catch{}
     setMessage(`The new order was not saved: ${error.message} The saved order is shown again.`,'error');
   }finally{
     locOrderSaving=false;
@@ -345,19 +349,23 @@ editor.querySelector('.popup-close').addEventListener('click',()=>editor.close()
 $('#location-photo-input').addEventListener('change',async e=>{
   const files=[...e.target.files];e.target.value='';const status=$('#photo-status');
   for(const file of files){
-    if(!['image/jpeg','image/png','image/webp'].includes(file.type)){status.textContent=`${file.name} is not a JPG, PNG or WebP image.`;continue;}
-    if(file.size>5*1024*1024){status.textContent=`${file.name} is larger than 5 MB.`;continue;}
     if(draftPhotos.length>=12){status.textContent='A location can have up to 12 photos.';break;}
-    status.textContent=`Uploading ${file.name}…`;
-    try{
-      const data=await new Promise((ok,fail)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=fail;r.readAsDataURL(file);});
-      const {path}=await request('/api/admin/branch-photos',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:file.type,data})});
-      draftPhotos.push(path);renderPhotos();status.textContent='Photo added. Save the location to keep it.';
-    }catch(error){status.textContent=error.message;}
+    const path=await uploadImage(file,status);if(!path)continue;
+    draftPhotos.push(path);renderPhotos();status.textContent='Photo added. Save the location to keep it.';
   }
 });
+// Checks and uploads one photo; returns its path, or null after saying why in the status line.
+async function uploadImage(file,status){
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type)){status.textContent=`${file.name} is not a JPG, PNG or WebP image.`;return null;}
+  if(file.size>5*1024*1024){status.textContent=`${file.name} is larger than 5 MB.`;return null;}
+  status.textContent=`Uploading ${file.name}…`;
+  try{
+    const data=await new Promise((ok,fail)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=fail;r.readAsDataURL(file);});
+    return (await request('/api/admin/branch-photos',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:file.type,data})})).path;
+  }catch(error){status.textContent=error.message;return null;}
+}
 async function saveLocations(next,message,remove){
-  try{const data=await request('/api/admin/branches',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({branches:next,remove})});setLocations(data.branches);if(data.teachers&&editing===null)teachers=data.teachers;renderLocations();renderQrs();if(editing===null)render();editor.close();setMessage(message,'success');}
+  try{const data=await save('branches',{branches:next,remove});setLocations(data.branches);if(data.teachers&&editing===null){teachers=data.teachers;adopt(data,'teachers');}renderLocations();renderQrs();if(editing===null)render();editor.close();setMessage(message,'success');}
   catch(error){$('#photo-status').textContent=error.message;}
 }
 locForm.addEventListener('submit',event=>{
@@ -405,17 +413,11 @@ $('#add-qr').addEventListener('click',()=>openQr(null));
 qrEditor.querySelector('.popup-close').addEventListener('click',()=>qrEditor.close());
 $('#qr-image-input').addEventListener('change',async e=>{
   const [file]=e.target.files;e.target.value='';const status=$('#qr-status');if(!file)return;
-  if(!['image/jpeg','image/png','image/webp'].includes(file.type)){status.textContent=`${file.name} is not a JPG, PNG or WebP image.`;return;}
-  if(file.size>5*1024*1024){status.textContent=`${file.name} is larger than 5 MB.`;return;}
-  status.textContent=`Uploading ${file.name}…`;
-  try{
-    const data=await new Promise((ok,fail)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=fail;r.readAsDataURL(file);});
-    const {path}=await request('/api/admin/branch-photos',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:file.type,data})});
-    draftQrImage=path;showQrImage();status.textContent='QR image added. Save to keep it.';
-  }catch(error){status.textContent=error.message;}
+  const path=await uploadImage(file,status);
+  if(path){draftQrImage=path;showQrImage();status.textContent='QR image added. Save to keep it.';}
 });
 async function saveQrs(next,text,remove){
-  try{const data=await request('/api/admin/payment-qrs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({paymentQrs:next,remove})});paymentQrs=data.paymentQrs;renderQrs();qrEditor.close();setMessage(text,'success');}
+  try{const data=await save('paymentQrs',{paymentQrs:next,remove});paymentQrs=data.paymentQrs;renderQrs();qrEditor.close();setMessage(text,'success');}
   catch(error){$('#qr-status').textContent=error.message;}
 }
 qrForm.addEventListener('submit',event=>{
@@ -465,15 +467,9 @@ $('#gallery-add').addEventListener('click',()=>$('#gallery-input').click());
 $('#gallery-input').addEventListener('change',async e=>{
   const files=[...e.target.files];e.target.value='';const status=$('#gallery-status');
   for(const file of files){
-    if(!['image/jpeg','image/png','image/webp'].includes(file.type)){status.textContent=`${file.name} is not a JPG, PNG or WebP image.`;continue;}
-    if(file.size>5*1024*1024){status.textContent=`${file.name} is larger than 5 MB.`;continue;}
     if(galleryDraft.length>=30){status.textContent='Up to 30 photos.';break;}
-    status.textContent=`Uploading ${file.name}…`;
-    try{
-      const data=await new Promise((ok,fail)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=fail;r.readAsDataURL(file);});
-      const {path}=await request('/api/admin/branch-photos',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:file.type,data})});
-      galleryDraft.push({src:path,alt:'',...(GALLERY[galleryKind].captions?{caption:''}:{})});galleryDirty=true;renderGallery();status.textContent='Photo added. Save to show it on the homepage.';
-    }catch(error){status.textContent=error.message;}
+    const path=await uploadImage(file,status);if(!path)continue;
+    galleryDraft.push({src:path,alt:'',...(GALLERY[galleryKind].captions?{caption:''}:{})});galleryDirty=true;renderGallery();status.textContent='Photo added. Save to show it on the homepage.';
   }
 });
 $('#save-gallery').addEventListener('click',async()=>{
@@ -481,7 +477,7 @@ $('#save-gallery').addEventListener('click',async()=>{
   if(g.captions&&galleryDraft.some(item=>!item.caption?.trim())){$('#gallery-status').textContent='Add a caption to every permit photo.';return;}
   button.disabled=true;$('#gallery-status').textContent='Saving…';
   try{
-    const data=await request('/api/admin/galleries',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({galleries:{...galleries,[g.key]:galleryDraft}})});
+    const data=await save('galleries',{galleries:{...galleries,[g.key]:galleryDraft}});
     galleries=data.galleries;galleryDirty=false;galleryDraft=structuredClone(galleries[g.key]);renderGallery();$('#gallery-status').textContent='';setMessage(`${g.title} photos saved. The homepage now shows them.`,'success');
   }catch(error){$('#gallery-status').textContent=error.message;}
   finally{button.disabled=false;}
@@ -563,8 +559,9 @@ function bookingRow(b,open){
   const next=upcoming(b)[0]||b.sessions.at(-1),tag=node('span','summary-tag',label),who=node('span','booking-who');tag.dataset.kind=kind;
   who.append(node('strong','',`${b.studentName} · ${b.programName}`),node('span','',`${b.teacherName} · ${upcoming(b).length?'next':'last'} ${sessionText(b,next)}`));
   summary.append(who,node('span','booking-reference',b.reference),tag);
+  if(b.emailFailed&&state==='upcoming'){const mail=node('span','summary-tag','Email failed');mail.dataset.kind='warn';summary.append(mail);}
   const body=node('div','booking-body'),details=node('dl','booking-details');
-  for(const [name,value] of [['Parent / guardian',b.parentName],['Email',b.email],['Contact',b.phone],['Learner',`${b.studentName} (${b.grade})`],['Teacher',b.teacherName],['Where',b.branch==='online'?'Online · Google Meet':b.branchName||b.branch],['Parent’s area',b.area],['Total',`${totalLabel(b.total)} · ${b.sessions.length} sessions`],['Payment',b.paid?'Receipt uploaded (check it)':'Not yet paid'],['Kiddie Care',b.priceNote],['Learning request',b.notes],['Attachments',(b.attachments||[]).map(f=>f.name).join(', ')],['Meet link',b.meetLink],['Booked on',phTime(b.createdAt)]]){
+  for(const [name,value] of [['Parent / guardian',b.parentName],['Email',b.email],['Contact',b.phone],['Learner',`${b.studentName} (${b.grade})`],['Teacher',b.teacherName],['Where',b.branch==='online'?'Online · Google Meet':b.branchName||b.branch],['Parent’s area',b.area],['Total',`${totalLabel(b.total)} · ${b.sessions.length} sessions`],['Payment',b.paid?'Receipt uploaded (check it)':'Not yet paid'],['Kiddie Care',b.priceNote],['Learning request',b.notes],['Attachments',(b.attachments||[]).map(f=>f.name).join(', ')],['Meet link',b.meetLink],['Email not sent',b.emailFailed&&`No booking email reached the ${b.emailFailed.join(' or the ')}. Please contact them.`],['Booked on',phTime(b.createdAt)]]){
     if(!value)continue;const item=node('div');item.append(node('dt','',name),node('dd','',value));details.append(item);
   }
   const sessions=node('ol','booking-sessions');sessions.append(...b.sessions.map(s=>node('li',Date.parse(s.start)>Date.now()?'':'booking-past',sessionText(b,s))));
@@ -696,8 +693,8 @@ function openProgram(p){
 }
 async function savePrograms(next,text,remove){
   try{
-    const data=await request('/api/admin/programs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({programs:next,remove})});
-    setPrograms(data.programs);if(data.teachers&&editing===null)teachers=data.teachers;renderPrograms();renderLocations();if(editing===null)render();progEditor.close();setMessage(text,'success');
+    const data=await save('programs',{programs:next,remove});
+    setPrograms(data.programs);if(data.teachers&&editing===null){teachers=data.teachers;adopt(data,'teachers');}renderPrograms();renderLocations();if(editing===null)render();progEditor.close();setMessage(text,'success');
   }catch(error){if(progEditor.open)$('#program-status').textContent=error.message;else setMessage(error.message,'error');}
 }
 $('#add-program').addEventListener('click',()=>openProgram(null));
@@ -728,7 +725,7 @@ $('#add-portfolio').addEventListener('click',async()=>{
   const button=$('#add-portfolio');button.disabled=true;setMessage('Adding portfolio teachers…');
   try{
     const saved=teachers.filter(t=>savedIds.has(t.id)).map(({googleConnected,...t})=>t);
-    const data=await request('/api/admin/teachers',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({teachers:[...saved,...structuredClone(missing)]})});
+    const data=await save('teachers',{teachers:[...saved,...structuredClone(missing)]});
     teachers=data.teachers;savedIds=new Set(teachers.map(t=>t.id));render();setMessage(`${missing.length} portfolio teachers added. Each one still needs its real Google email.`,'success');
   }catch(error){setMessage(error.message,'error');}
   finally{button.disabled=false;}
@@ -760,7 +757,7 @@ async function deleteTeacher(teacher){
   if(!typed)return;
   try{
     const saved=teachers.filter(t=>savedIds.has(t.id)&&t.id!==teacher.id).map(({googleConnected,...t})=>t);
-    const data=await request('/api/admin/teachers',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({teachers:saved,remove:{id:teacher.id,name:typed}})});
+    const data=await save('teachers',{teachers:saved,remove:{id:teacher.id,name:typed}});
     teachers=data.teachers;savedIds=new Set(teachers.map(t=>t.id));editing=null;dirty=false;render();setMessage(`${teacher.name} deleted.`,'success');
   }catch(error){setMessage(error.message,'error');}
 }
@@ -778,13 +775,13 @@ async function syncOrder(){
   if(orderSaving){orderPending=true;return;}
   orderSaving=true;const sent=PROGRAMS.map(p=>p.id).join();
   try{
-    const data=await request('/api/admin/programs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({programs:PROGRAMS})});
+    const data=await save('programs',{programs:PROGRAMS});
     // Only adopt the server copy if nothing moved while it was saving; otherwise the next save carries the newer order.
     if(PROGRAMS.map(p=>p.id).join()===sent&&!orderTimer){setPrograms(data.programs);renderPrograms();}
     if(!orderTimer&&!orderPending)setMessage('Homepage order saved.','success');
   }catch(error){
     orderPending=false;clearTimeout(orderTimer);orderTimer=null;
-    try{const data=await request('/api/admin/programs');setPrograms(data.programs);renderPrograms();}catch{}
+    try{const data=adopt(await request('/api/admin/programs'),'programs');setPrograms(data.programs);renderPrograms();}catch{}
     setMessage(`The new order was not saved: ${error.message} The saved order is shown again.`,'error');
   }finally{
     orderSaving=false;

@@ -1,4 +1,4 @@
-import {ABROAD,ABROAD_AREA,PROVINCES,paymentQrsFor,PROGRAMS,setPrograms,bookable,DEFAULT_BRANCHES,AREAS,branchById,areaBranches,offers,teacherServes,matchArea,PREVIEW_TEACHERS,sessionRate,careTiming,kiddieQuote,KIDDIE_CARE,KIDDIE_NOTES,peso,totalLabel,ATTACHMENT_TYPES,MAX_ATTACHMENT_BYTES,MAX_REQUEST_FILES,MAX_SESSIONS,bookingHorizon,manilaDay,addDays,weekday,instant,timeLabel,slotLabel,dateLabel,slotsForDay,icsForBooking} from './shared.mjs';
+import {ABROAD,ABROAD_AREA,PROVINCES,paymentQrsFor,PROGRAMS,setPrograms,bookable,DEFAULT_BRANCHES,AREAS,branchById,areaBranches,offers,teacherServes,matchArea,PREVIEW_TEACHERS,sessionRate,careTiming,kiddieQuote,KIDDIE_CARE,KIDDIE_NOTES,peso,totalLabel,ATTACHMENT_TYPES,MAX_ATTACHMENT_BYTES,MAX_TOTAL_ATTACHMENT_BYTES,MAX_REQUEST_FILES,MAX_SESSIONS,bookingHorizon,manilaDay,addDays,weekday,instant,slotLabel,dateLabel,slotsForDay,mostDates,icsForBooking} from './shared.mjs';
 const $=id=>document.getElementById(id);
 const q=new URLSearchParams(location.search);
 const today=manilaDay();
@@ -19,7 +19,7 @@ const quote=()=>{try{return getProgram().care?kiddieQuote({...state,days:state.d
 function node(tag,text,className){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(className)el.className=className;return el;}
 function showError(message){$('error').textContent=message;$('error').hidden=false;$('error').focus();}
 function clearError(){$('error').hidden=true;}
-function resetSchedule(){state.request++;state.busy=false;state.dates=[];state.time='';state.common=[];state.availability={};state.availKey='';state.requestId=crypto.randomUUID();updateSummary();}
+function resetSchedule(){state.request++;state.month=today.slice(0,7);state.busy=false;state.dates=[];state.time='';state.common=[];state.availability={};state.availKey='';state.requestId=crypto.randomUUID();updateSummary();}
 async function api(path,options={}) {
   const res=await fetch(path,{...options,headers:{'Content-Type':'application/json',...options.headers}});
   let data;try{data=await res.json();}catch{throw new Error('Booking is temporarily unavailable. Please try again or contact the center.');}
@@ -92,7 +92,9 @@ function renderCare(){
   const one=kiddieQuote({...state,days:1});$('care-price').textContent=state.plan==='monthly'?`${peso(one.total)} for the month · 20 school days, Mon–Fri`:`${peso(one.unit)} per ${c.unit}${c.night?' · may end after midnight':''}`;
 }
 function renderTeachers(){
-  const eligible=state.teachers.filter(t=>t.available!==false&&t.programs.includes(state.program)&&t.branches.includes(bookingBranch())&&offers(state.branches,bookingBranch(),state.program)&&(state.mode==='branch'||teacherServes(t,state.area,state.branches)));
+  const eligible=state.teachers.filter(t=>t.available!==false&&t.programs.includes(state.program)&&t.branches.includes(bookingBranch())&&offers(state.branches,bookingBranch(),state.program)&&(state.mode==='branch'||teacherServes(t,state.area,state.branches))
+    // Leave out teachers whose hours can never fill this program's minimum number of dates.
+    &&mostDates(t,getProgram(),undefined,60,getLength(),getTiming().periodType)>=minDates());
   if(!eligible.some(t=>t.id===state.teacher&&(state.preview||t.googleConnected)))state.teacher='';
   const ready=eligible.filter(t=>state.preview||t.googleConnected);if(!state.teacher&&ready.length===1)state.teacher=ready[0].id;
   $('teachers').replaceChildren(...eligible.map(t=>{
@@ -143,7 +145,7 @@ async function loadAvailability(){
   finally{if(request===state.request){state.busy=false;$('calendar').classList.remove('is-loading');renderCalendar();updateSummary();}}
 }
 function renderCalendar(){
-  const limit=bookingHorizon(today,getProgram());
+  const limit=bookingHorizon(today,getProgram(),getTeacher());
   const {first,last}=monthBounds();$('calendar-title').textContent=new Intl.DateTimeFormat('en-PH',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(first+'T12:00:00Z'));
   $('prev-month').disabled=state.month<=today.slice(0,7);$('next-month').disabled=state.month>=limit.slice(0,7);$('add-week').disabled=state.busy;
   const cells=[];const blanks=(weekday(first)+6)%7;for(let i=0;i<blanks;i++)cells.push(node('span'));
@@ -153,7 +155,7 @@ function renderCalendar(){
   $('calendar').replaceChildren(...cells);$('selected-dates').replaceChildren(...state.dates.map(d=>{const chip=node('span',undefined,'date-chip');chip.append(node('span',dateLabel(d,true)));const remove=node('button','×');remove.type='button';remove.setAttribute('aria-label','Remove '+dateLabel(d));remove.addEventListener('click',()=>toggleDate(d));chip.append(remove);return chip;}));
 }
 // Nursery enrollment and Kiddie Care monthly packages: one start date fills the next 20 class days (Kiddie Care: Mon–Fri).
-function enrollmentDates(start){const limit=bookingHorizon(today,getProgram());const out=[];for(let d=start;out.length<minDates()&&d<=limit;d=addDays(d,1))if(slots(d).length&&!(getProgram().care&&[0,6].includes(weekday(d))))out.push(d);return out;}
+function enrollmentDates(start){const limit=bookingHorizon(today,getProgram(),getTeacher());const out=[];for(let d=start;out.length<minDates()&&d<=limit;d=addDays(d,1))if(slots(d).length&&!(getProgram().care&&[0,6].includes(weekday(d))))out.push(d);return out;}
 function toggleDate(date){
   if(monthly()){clearError();const days=enrollmentDates(date);if(days.length<minDates()){showError(`There are not ${minDates()} class days left from this start date. Choose an earlier start date.`);return;}state.dates=days;state.requestId=crypto.randomUUID();loadAvailability();return;}
   clearError();state.dates=state.dates.includes(date)?state.dates.filter(d=>d!==date):[...state.dates,date].sort();state.requestId=crypto.randomUUID();loadAvailability();}
@@ -166,7 +168,7 @@ async function addWeek(){
   let start=state.dates.length?addDays(state.dates.at(-1),1):state.month+'-01';if(start<today)start=today;
   start=addDays(start,(8-weekday(start))%7);
   // Fills whole weeks up to the program minimum (4 weeks for 20 sessions); once met, each click adds one week.
-  const limit=bookingHorizon(today,getProgram());let found=false;
+  const limit=bookingHorizon(today,getProgram(),getTeacher());let found=false;
   for(let tries=0;tries<27&&addDays(start,4)<=limit;tries++,start=addDays(start,7)){
     const week=Array.from({length:5},(_,i)=>addDays(start,i));
     if(week.every(d=>slots(d).length)){
@@ -262,6 +264,8 @@ async function readAttachments(){
   if(request.length>MAX_REQUEST_FILES)throw new Error(`Attach up to ${MAX_REQUEST_FILES} files.`);
   const all=[...request.map(file=>({file,kind:'request'})),...receipt.map(file=>({file,kind:'receipt'}))];
   for(const {file} of all){if(!ATTACHMENT_TYPES.includes(file.type))throw new Error(`${file.name} must be a JPG, PNG, WebP or PDF file.`);if(file.size>MAX_ATTACHMENT_BYTES)throw new Error(`${file.name} is larger than 5 MB.`);}
+  const total=all.reduce((sum,{file})=>sum+file.size,0);
+  if(total>MAX_TOTAL_ATTACHMENT_BYTES)throw new Error(`Your files are ${fileSize(total)} together. Please keep them to 15 MB or less: remove a file or choose smaller ones.`);
   return Promise.all(all.map(({file,kind})=>new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve({kind,name:file.name,type:file.type,data:reader.result.split(',')[1]});reader.onerror=()=>reject(new Error(`${file.name} could not be read.`));reader.readAsDataURL(file);})));
 }
 function lockForm(lock){state.locked=lock;document.querySelectorAll('#booking-form input,#booking-form select,#booking-form textarea,#booking-form button').forEach(el=>el.disabled=lock);if(!lock){renderRequestFiles();syncSubmit();}}
@@ -289,7 +293,7 @@ $('booking-form').addEventListener('submit',async event=>{
 function showConfirmation(b){
   for(let i=1;i<=3;i++)$('step-'+i).hidden=true;
   document.querySelectorAll('.booking-steps li').forEach(li=>{li.classList.add('done');li.removeAttribute('aria-current');li.querySelector('button').disabled=true;});
-  const panel=$('confirmation');panel.replaceChildren(node('div',b.preview?'✦':'✓','confirmation-icon'),node('h2',b.preview?'Your learning plan is ready to preview.':'Your sessions are booked.'),node('p',b.preview?'This preview has not reserved any sessions or updated Google Calendar.':b.sessions.length===1?'Your session was added to your teacher’s Google Calendar.':`All ${b.sessions.length} sessions were added to your teacher’s Google Calendar.`),node('p',b.reference,'reference'),node('p',`Total: ${totalLabel(b.total)} · ${b.paid?'Receipt received — the center will verify your payment.':'Not yet paid.'}`,'confirmation-total'),...(b.paid||b.preview?[]:[Object.assign(node('a','How to pay with GCash →','pay-link'),{href:`/payment?branch=${encodeURIComponent(bookingBranch())}`,target:'_blank',rel:'noopener'})]),...(b.preview?[]:[node('p',b.online?'Your schedule and a Google Calendar invitation from KieAn, with one Google Meet link for every session, were sent to your email.':'Your full schedule has been sent to your email.')]));
+  const panel=$('confirmation');panel.replaceChildren(node('div',b.preview?'✦':'✓','confirmation-icon'),node('h2',b.preview?'Your learning plan is ready to preview.':'Your sessions are booked.'),node('p',b.preview?'This preview has not reserved any sessions or updated Google Calendar.':b.sessions.length===1?'Your session was added to your teacher’s Google Calendar.':`All ${b.sessions.length} sessions were added to your teacher’s Google Calendar.`),node('p',b.reference,'reference'),node('p',`Total: ${totalLabel(b.total)} · ${b.paid?'Receipt received — the center will verify your payment.':'Not yet paid.'}`,'confirmation-total'),...(b.paid||b.preview?[]:[Object.assign(node('a','How to pay with GCash →','pay-link'),{href:`/payment?branch=${encodeURIComponent(bookingBranch())}`,target:'_blank',rel:'noopener'})]),...(b.preview?[]:[node('p',!b.emailed?`We could not email your schedule. Save this page or download your calendar below, then message the center with your reference.${b.online?' Your Google Calendar invitation with the Google Meet link was sent separately.':''}`:b.online?'Your schedule and a Google Calendar invitation from KieAn, with one Google Meet link for every session, were sent to your email.':'Your full schedule has been sent to your email.')]));
   const review=node('div',undefined,'review-box');review.append(node('h3',b.teacherName),...sessionRows(b.sessions,b.time));panel.append(review);
   const actions=node('div',undefined,'panel-actions');const download=node('button',b.preview?'Download preview calendar':'Download my calendar','btn btn-orange');download.type='button';download.addEventListener('click',()=>{const url=URL.createObjectURL(new Blob([icsForBooking(b)],{type:'text/calendar;charset=utf-8'}));const a=node('a');a.href=url;a.download=b.preview?'kiean-preview.ics':`kiean-${b.reference}.ics`;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);});const again=node('a','Start a new booking','btn btn-outline');again.href='/booking';actions.append(download,again);panel.append(actions,node('p',b.preview?'Live booking opens after the center connects its teachers and calendars.':'Save this reference and quote it whenever you contact the center about payment or changes.'));panel.hidden=false;panel.focus();
 }
