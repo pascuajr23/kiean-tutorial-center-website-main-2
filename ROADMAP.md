@@ -1,8 +1,8 @@
 # KieAn Tutorial Center Website Roadmap
 
-*As of Dec 14, 2026.*
+*As of Dec 30, 2026.*
 
-kieantutorial.com is live at version 1.0, taking real bookings for 7 branches and online tutoring; six phases are done, day-to-day operations and growth come next, and four later phases take it from one center to many.
+kieantutorial.com is live at version 1.1.1, taking real bookings for 7 branches and online tutoring; six phases are done, day-to-day operations and growth come next, and four later phases take it from one center to many.
 
 ## At a glance
 
@@ -93,9 +93,10 @@ Testing with real parents and staff shaped the last fixes, and version 1.0 was r
 
 The next phase moves daily booking work out of scripts and inboxes into the admin panel.
 
-- **Bookings screen in admin (done, v1.1.0):** list and search bookings, delete or reschedule them, and clear one teacher’s or everyone’s upcoming bookings.
-- **Payment checks:** mark bookings paid after checking the receipt, and open the uploaded files.
-- **Cleanup:** expire unpaid holds and delete old uploads and records on a set schedule that matches the privacy policy.
+- **Bookings screen in admin (done, v1.1.0):** list and search bookings, delete or reschedule them, and clear one teacher’s or everyone’s upcoming bookings. A [staff guide](docs/bookings-handbook.pdf) shows each step.
+- **Booking audit (done, v1.1.1):** a full check of bookings, limits, admin saves and backups; the problems found in the code are fixed.
+- **Payment checks:** mark bookings paid after checking the receipt, and open the uploaded files (admin does not show them yet; the teacher's booking email has them).
+- **Cleanup:** expire unpaid holds and delete old uploads and records on a set schedule that matches the privacy policy, including the copies in the daily backups.
 - **Staying signed in:** admin sessions that survive a server restart.
 
 ## Phase 8 · Later: growth (ideas to validate)
@@ -122,7 +123,7 @@ When most families book online, the site needs copies off the server, early warn
 
 As branches are added, each branch runs its own day while the owner sees the whole center in one place.
 
-**Start when:** new branches open beyond the current 7, or branch staff need their own access (builds on Staff roles in Phase 8).
+**Start when:** new branches open beyond the current 7, or branch staff need their own access (builds on Staff roles, listed under *Needs approval first*).
 
 - **Branch admins:** each branch manages its own teachers, schedule and bookings; the owner sees every branch.
 - **Branch pricing and promos:** prices and discounts set per branch, not only center-wide.
